@@ -13,7 +13,7 @@ import { World } from '@/engine/world';
 import type { Msg } from '@/platform/ai';
 import { draft, openStore, type Store } from '@/platform/storage';
 
-export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics';
+export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded';
 export interface AppSettings {
   showAcademy: boolean;
   showCourse30: boolean;
@@ -47,12 +47,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showRobotics: true,
   showComms: false,
   showIot: false,
-  showEmbedded: false,
+  showEmbedded: true,
   autoRunSim: true,
 };
 export interface Version { at: number; code: string; note: string }
 export interface Project { id: string; name: string; bench: Bench; code: string; edited: boolean; template?: string; versions: Version[]; updated: number }
-export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string; roboticsDone?: Record<string, boolean>; roboticsQuiz?: Record<string, number>; lastRoboticsLesson?: string }
+export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string; roboticsDone?: Record<string, boolean>; roboticsQuiz?: Record<string, number>; lastRoboticsLesson?: string; embeddedDone?: Record<string, boolean>; embeddedQuiz?: Record<string, number>; lastEmbeddedLesson?: string }
 export interface Live { leds: Record<string, number>; relays: Record<string, boolean>; servo: Record<string, number>; oled: string[]; board: boolean; packets: number; time: number }
 const DARK: Live = { leds: {}, relays: {}, servo: {}, oled: [], board: false, packets: 0, time: 0 };
 
@@ -73,6 +73,7 @@ interface State {
   toggleCourseTopic(day: number, topic: string): void; completeCourseDay(day: number, on: boolean): void;
   toggleMultilingualTopic(topicId: string): void; recordMultilingualQuiz(topicId: string, score: number): void; setLastCourseTopic(topicId: string): void;
   toggleRoboticsLesson(lessonId: string): void; recordRoboticsQuiz(lessonId: string, score: number): void; setLastRoboticsLesson(lessonId: string): void;
+  toggleEmbeddedLesson(lessonId: string): void; recordEmbeddedQuiz(lessonId: string, score: number): void; setLastEmbeddedLesson(lessonId: string): void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -281,6 +282,28 @@ export const useApp = create<State>()((set, get) => {
       set({ progress: p });
       void store?.put('progress', p).catch(() => {});
     },
+    toggleEmbeddedLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      const d = { ...(p.embeddedDone ?? {}) };
+      if (d[lessonId]) delete d[lessonId]; else d[lessonId] = true;
+      p.embeddedDone = d;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Progress was not saved.'));
+    },
+    recordEmbeddedQuiz(lessonId, score) {
+      const p = structuredClone(get().progress);
+      const q = { ...(p.embeddedQuiz ?? {}) };
+      q[lessonId] = Math.max(score, q[lessonId] ?? 0);
+      p.embeddedQuiz = q;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Quiz score was not saved.'));
+    },
+    setLastEmbeddedLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      p.lastEmbeddedLesson = lessonId;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => {});
+    },
   };
 });
 
@@ -288,7 +311,7 @@ export const useApp = create<State>()((set, get) => {
 export function boot() {
   const s = useApp.getState();
   const h = typeof location === 'undefined' ? '' : location.hash.slice(1);
-  if (['overview', 'bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings', 'robotics'].includes(h)) useApp.setState({ view: h as View });
+  if (['overview', 'bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings', 'robotics', 'embedded'].includes(h)) useApp.setState({ view: h as View });
   const savedSettings = draft.get<Partial<AppSettings>>('settings');
   if (savedSettings) useApp.setState({ settings: { ...DEFAULT_SETTINGS, ...savedSettings } });
   const lang = draft.get<Lang>('lang');
@@ -302,7 +325,7 @@ export function boot() {
     try {
       const all = await st.load();
       const g = (all.progress ?? {}) as Partial<Progress>;
-      useApp.setState({ projects: Object.entries(all).filter(([k]) => k.startsWith('project-')).map(([, v]) => v as Project).sort((a, b) => b.updated - a.updated), progress: { done: g.done ?? {}, quiz: g.quiz ?? {}, courseDays: g.courseDays ?? {}, courseTopics: g.courseTopics ?? {}, coursesDone: g.coursesDone ?? {}, coursesQuiz: g.coursesQuiz ?? {}, lastCourseTopic: g.lastCourseTopic, roboticsDone: g.roboticsDone ?? {}, roboticsQuiz: g.roboticsQuiz ?? {}, lastRoboticsLesson: g.lastRoboticsLesson }, storage: st.kind });
+      useApp.setState({ projects: Object.entries(all).filter(([k]) => k.startsWith('project-')).map(([, v]) => v as Project).sort((a, b) => b.updated - a.updated), progress: { done: g.done ?? {}, quiz: g.quiz ?? {}, courseDays: g.courseDays ?? {}, courseTopics: g.courseTopics ?? {}, coursesDone: g.coursesDone ?? {}, coursesQuiz: g.coursesQuiz ?? {}, lastCourseTopic: g.lastCourseTopic, roboticsDone: g.roboticsDone ?? {}, roboticsQuiz: g.roboticsQuiz ?? {}, lastRoboticsLesson: g.lastRoboticsLesson, embeddedDone: g.embeddedDone ?? {}, embeddedQuiz: g.embeddedQuiz ?? {}, lastEmbeddedLesson: g.lastEmbeddedLesson }, storage: st.kind });
       store = st;
     } catch { useApp.setState({ storage: 'error' }); }
   });

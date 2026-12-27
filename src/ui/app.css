@@ -229,3 +229,6 @@ input,select,textarea{font-size:16px}button{min-height:40px}.tabs button,.top na
 .rob-lsn-btn.on{background:#1e3a5f;border-color:#3b82f6;color:#fff;font-weight:600}
 .rob-main{min-width:0}
 @media(max-width:900px){.rob-split{grid-template-columns:1fr}.rob-sidebar{max-height:260px}}
+
+.emb-ide{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.emb-ide{grid-template-columns:1fr}}

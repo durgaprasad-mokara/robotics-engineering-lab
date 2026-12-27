@@ -3,6 +3,7 @@ import type { TopicContent20 } from './coursesAZ_samples';
 import type { Lang } from './lessons';
 import { PART } from './parts';
 import { ALL_ROBOTICS_LESSONS } from './roboticsCurriculum';
+import { EMBEDDED_LESSONS } from './embeddedStudio';
 
 export interface TopicContext {
   id: string;
@@ -154,7 +155,7 @@ export type DashboardSectionId =
 export interface DashboardSectionMeta {
   id: DashboardSectionId;
   label: Record<Lang, string>;
-  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics';
+  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded';
   courseId?: string;
   partId?: string;
   templateId?: string;
@@ -166,7 +167,7 @@ export const DASHBOARD_SECTIONS: DashboardSectionMeta[] = [
   { id: 'electrical', label: { en: 'Electrical Engineering', te: 'ఎలక్ట్రికల్ ఇంజనీరింగ్', hi: 'इलेक्ट्रिकल इंजीनियरिंग' }, view: 'deltav', courseId: 'c01-electrical-fundamentals' },
   { id: 'electronics', label: { en: 'Electronics', te: 'ఎలక్ట్రానిక్స్', hi: 'इलेक्ट्रॉनिक्स' }, view: 'circuits', courseId: 'c02-electronics-engineering' },
   { id: 'components', label: { en: 'Components', te: 'భాగాలు', hi: 'कंपोनेंट्स' }, view: 'components', courseId: 'c02-electronics-engineering' },
-  { id: 'embedded', label: { en: 'Embedded Systems', te: 'ఎంబెడెడ్ సిస్టమ్స్', hi: 'एम्बेडेड सिस्टम्स' }, view: 'courses', courseId: 'c03-embedded-systems' },
+  { id: 'embedded', label: { en: 'Embedded Studio', te: 'ఎంబెడెడ్ స్టూడియో', hi: 'एम्बेडेड स्टूडियो' }, view: 'embedded' },
   { id: 'esp32', label: { en: 'ESP32', te: 'ESP32', hi: 'ESP32' }, view: 'bench', partId: 'esp32-devkit-v1', courseId: 'c03-embedded-systems' },
   { id: 'sensors', label: { en: 'Sensors', te: 'సెన్సార్లు', hi: 'सेंसर' }, view: 'components', partId: 'hc-sr04', courseId: 'c04-sensors-instrumentation' },
   { id: 'iot', label: { en: 'IoT & IIoT', te: 'IoT & IIoT', hi: 'IoT & IIoT' }, view: 'courses', courseId: 'c06-iot-iiot' },
@@ -190,7 +191,40 @@ export function resolveSectionTopic(
   partId?: string,
   lastCourseTopic?: string,
   lastRoboticsLesson?: string,
+  lastEmbeddedLesson?: string,
 ): TopicContext {
+  if (sectionId === 'embedded') {
+    const l = EMBEDDED_LESSONS.find((x) => x.id === lastEmbeddedLesson) ?? EMBEDDED_LESSONS[0]!;
+    return {
+      id: `emb:${l.id}`,
+      courseTitle: 'Embedded Systems Studio',
+      moduleTitle: l.level,
+      title: l.title,
+      content: {
+        intro: l.beginnerExplanation,
+        definition: l.definition,
+        whyUse: l.engineeringExplanation,
+        workingPrinciple: l.engineeringExplanation,
+        types: l.level,
+        unitsSpecs: 'ESP32 / Arduino / STM32 / Raspberry Pi',
+        diagramCaption: l.title,
+        examples3: [l.expectedOutput ?? l.summary, l.beginnerExplanation, l.summary],
+        caseStudy: l.assignment,
+        practicalDemo: l.assignment,
+        formulas: l.code ?? '',
+        comparisonHeaders: ['Aspect', l.title, 'Notes'],
+        comparisonRows: [{ feature: 'Level', a: l.level, b: 'Embedded Studio' }],
+        prosCons: l.summary,
+        safety: 'Verify 3.3 V vs 5 V logic levels before connecting pins.',
+        troubleshooting: l.troubleshooting.join(' | '),
+        interview: [],
+        mcqs: [],
+        assignment: l.assignment,
+        summary: l.summary,
+        nextTopicNote: 'Continue in Embedded Systems Studio.',
+      },
+    };
+  }
   if (sectionId === 'robotics') {
     const l = ALL_ROBOTICS_LESSONS.find((x) => x.id === lastRoboticsLesson) ?? ALL_ROBOTICS_LESSONS[0]!;
     return {

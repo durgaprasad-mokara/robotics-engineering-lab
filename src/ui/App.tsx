@@ -11,6 +11,7 @@ import Bench from './Bench';
 import Course from './Course';
 import CoursesView from './CoursesView';
 import DeltaVApp from './deltav/DeltaVApp';
+import EmbeddedStudioView from './EmbeddedStudioView';
 import FloatingAI from './FloatingAI';
 import LearningView from './LearningView';
 import LinksView from './LinksView';
@@ -19,7 +20,7 @@ import RoboticsView from './RoboticsView';
 import SettingsView from './SettingsView';
 import { Academy, Blueprint, Calculators, Circuits, Components, Projects } from './Views';
 
-const ALL_VIEWS: View[] = ['overview', 'bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings', 'robotics'];
+const ALL_VIEWS: View[] = ['overview', 'bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings', 'robotics', 'embedded'];
 
 interface SearchResult {
   key: string;
@@ -63,8 +64,8 @@ export default function App() {
   }, []);
 
   const activeTopic = useMemo(
-    () => resolveSectionTopic(activeSection, lang, partId, progress.lastCourseTopic, progress.lastRoboticsLesson),
-    [activeSection, lang, partId, progress.lastCourseTopic, progress.lastRoboticsLesson],
+    () => resolveSectionTopic(activeSection, lang, partId, progress.lastCourseTopic, progress.lastRoboticsLesson, progress.lastEmbeddedLesson),
+    [activeSection, lang, partId, progress.lastCourseTopic, progress.lastRoboticsLesson, progress.lastEmbeddedLesson],
   );
 
   const searchResults = useMemo<SearchResult[]>(() => {
@@ -115,7 +116,7 @@ export default function App() {
               <rect x="7" y="7" width="14" height="14" rx="2" fill="#ff7a3d" />
               <path d="M10 2v5M14 2v5M18 2v5M10 21v5M14 21v5M18 21v5M2 10h5M2 14h5M2 18h5M21 10h5M21 14h5M21 18h5" stroke="#5aa9ff" strokeWidth="1.8" />
             </svg>
-            Engineering Lab
+            Robotics Engineering Lab
           </a>
         </div>
 
@@ -206,6 +207,7 @@ export default function App() {
             : view === 'learning' ? <LearningView />
             : view === 'deltav' ? <DeltaVApp />
             : view === 'robotics' ? <RoboticsView />
+            : view === 'embedded' ? <EmbeddedStudioView />
             : view === 'links' ? <LinksView />
             : view === 'settings' ? <SettingsView />
             : view === 'projects' ? <Projects />

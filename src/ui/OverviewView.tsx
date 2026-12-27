@@ -99,7 +99,7 @@ export default function OverviewView() {
     <div className="page wb-overview">
       <header className="ph">
         <div>
-          <h1>Engineering Lab — Unified Workspace</h1>
+          <h1>Robotics Engineering Lab — Unified Workspace</h1>
           <p className="dim">
             Active Project: <b>{project.name}</b> ({bench.parts.length} parts, {bench.wires.length} wires) ·{' '}
             Simulator: <b>{status === 'off' ? 'Ready' : status}</b> · Language: <b>{lang.toUpperCase()}</b>
