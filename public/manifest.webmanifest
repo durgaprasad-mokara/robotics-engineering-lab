@@ -1,0 +1,9 @@
+{
+  "name": "GridLab — EngineeringVerse AI",
+  "short_name": "GridLab",
+  "description": "The electrical lab you can open at home.",
+  "start_url": "/#deltav",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a"
+}
