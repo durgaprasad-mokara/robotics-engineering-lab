@@ -65,6 +65,38 @@ export default function SettingsView() {
             <span>{t.nav.academy}</span>
           </label>
           <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showCalculators} onChange={(e) => S.updateSettings({ showCalculators: e.target.checked })} />
+            <span>{t.nav.calculators}</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showCircuits} onChange={(e) => S.updateSettings({ showCircuits: e.target.checked })} />
+            <span>{t.nav.circuits}</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showPlc} onChange={(e) => S.updateSettings({ showPlc: e.target.checked })} />
+            <span>PLC / HMI / SCADA</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showAutomotive} onChange={(e) => S.updateSettings({ showAutomotive: e.target.checked })} />
+            <span>Automotive &amp; EV</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showRobotics} onChange={(e) => S.updateSettings({ showRobotics: e.target.checked })} />
+            <span>Robotics</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showComms} onChange={(e) => S.updateSettings({ showComms: e.target.checked })} />
+            <span>Industrial Communication</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showIot} onChange={(e) => S.updateSettings({ showIot: e.target.checked })} />
+            <span>IoT &amp; IIoT</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showEmbedded} onChange={(e) => S.updateSettings({ showEmbedded: e.target.checked })} />
+            <span>Embedded Systems</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
             <input type="checkbox" checked={settings.showCourse30} onChange={(e) => S.updateSettings({ showCourse30: e.target.checked })} />
             <span>{t.nav.course}</span>
           </label>

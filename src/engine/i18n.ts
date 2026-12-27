@@ -1,7 +1,7 @@
 import type { Lang } from './lessons';
 
 export interface UiStrings {
-  nav: Record<'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings', string>;
+  nav: Record<'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics', string>;
   save: string;
   saveChanges: string;
   agent: string;
@@ -79,8 +79,8 @@ export const PART_NAMES_I18N: Record<Lang, Record<string, string>> = {
 export const UI_STRINGS: Record<Lang, UiStrings> = {
   en: {
     nav: {
-      bench: 'Bench', components: 'Components', circuits: 'Circuits', calculators: 'Calculators',
-      academy: 'Academy', course: '30-Day Course', courses: 'Courses', learning: 'Learning', deltav: 'GridLab', links: 'Links', projects: 'Projects', blueprint: 'Blueprint', settings: 'Settings',
+      overview: 'Overview', bench: 'Bench', components: 'Components', circuits: 'Circuits', calculators: 'Calculators',
+      academy: 'Academy', course: '30-Day Course', courses: 'Courses', learning: 'Learning', deltav: 'GridLab', links: 'Links', projects: 'Projects', blueprint: 'Blueprint', settings: 'Settings', robotics: 'Robotics Engineering',
     },
     save: 'Save',
     saveChanges: 'Save changes',
@@ -128,8 +128,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
   },
   te: {
     nav: {
-      bench: 'బెంచ్', components: 'భాగాలు', circuits: 'సర్క్యూట్లు', calculators: 'కాలిక్యులేటర్లు',
-      academy: 'అకాడమీ', course: '30-రోజుల కోర్సు', courses: 'కోర్సులు', learning: 'అభ్యాసం', deltav: 'GridLab', links: 'లింకులు', projects: 'ప్రాజెక్టులు', blueprint: 'బ్లూప్రింట్', settings: 'సెట్టింగులు',
+      overview: 'అవలోకనం', bench: 'బెంచ్', components: 'భాగాలు', circuits: 'సర్క్యూట్లు', calculators: 'కాలిక్యులేటర్లు',
+      academy: 'అకాడమీ', course: '30-రోజుల కోర్సు', courses: 'కోర్సులు', learning: 'అభ్యాసం', deltav: 'GridLab', links: 'లింకులు', projects: 'ప్రాజెక్టులు', blueprint: 'బ్లూప్రింట్', settings: 'సెట్టింగులు', robotics: 'రోబోటిక్స్ ఇంజనీరింగ్',
     },
     save: 'సేవ్',
     saveChanges: 'మార్పులు సేవ్ చేయి',
@@ -177,8 +177,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
   },
   hi: {
     nav: {
-      bench: 'बेंच', components: 'कंपोनेंट्स', circuits: 'सर्किट', calculators: 'कैलकुलेटर',
-      academy: 'अकादमी', course: '30-दिन कोर्स', courses: 'कोर्स', learning: 'लर्निंग', deltav: 'GridLab', links: 'लिंक्स', projects: 'प्रोजेक्ट्स', blueprint: 'ब्लूप्रिंट', settings: 'सेटिंग्स',
+      overview: 'ओवरव्यू', bench: 'बेंच', components: 'कंपोनेंट्स', circuits: 'सर्किट', calculators: 'कैलकुलेटर',
+      academy: 'अकादमी', course: '30-दिन कोर्स', courses: 'कोर्स', learning: 'लर्निंग', deltav: 'GridLab', links: 'लिंक्स', projects: 'प्रोजेक्ट्स', blueprint: 'ब्लूप्रिंट', settings: 'सेटिंग्स', robotics: 'रोबोटिक्स इंजीनियरिंग',
     },
     save: 'सेव',
     saveChanges: 'बदलाव सेव करें',

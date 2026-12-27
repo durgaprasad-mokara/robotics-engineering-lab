@@ -26,7 +26,7 @@ export class Speaker {
   private get syn() { return typeof speechSynthesis === 'undefined' ? null : speechSynthesis; }
   private voiceFor(l: string) { return this.syn?.getVoices().find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(l.slice(0, 2))) ?? null; }
 
-  async speak(md: string, lang: string) {
+  async speak(md: string, lang: string, rate = 1) {
     this.stop();
     const id = ++this.gen, lines = plain(md).split('\n').filter(Boolean);
     if (!lines.length) return;
@@ -38,7 +38,7 @@ export class Speaker {
         if (!voice && !lang.startsWith('en') && this.syn.getVoices().length) { this.on('idle', `This device has no ${lang.startsWith('te') ? 'Telugu' : 'Hindi'} voice installed, so the answer is shown as text only.`); return; }
         for (const l of lines) for (const part of l.match(/.{1,180}(?:[.!?।]\s|\s|$)/g) ?? [l]) {
           if (id !== this.gen) return;
-          await new Promise<void>((ok, no) => { const u = new SpeechSynthesisUtterance(part); u.lang = lang; if (voice) u.voice = voice; u.onend = () => ok(); u.onerror = (e) => (e.error === 'canceled' || e.error === 'interrupted' ? ok() : no(e)); this.syn!.speak(u); });
+          await new Promise<void>((ok, no) => { const u = new SpeechSynthesisUtterance(part); u.lang = lang; u.rate = rate; if (voice) u.voice = voice; u.onend = () => ok(); u.onerror = (e) => (e.error === 'canceled' || e.error === 'interrupted' ? ok() : no(e)); this.syn!.speak(u); });
         }
       } else await this.tts.speak(lines.map((text: string) => ({ text: text.slice(0, 1900) })));
       if (id === this.gen) this.on('idle');

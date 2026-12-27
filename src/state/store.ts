@@ -1,17 +1,19 @@
 import { create } from 'zustand';
 import type { AgentHost } from '@/engine/agent';
+import { AZ_COURSES } from '@/engine/coursesAZ';
 import { generate } from '@/engine/codegen';
 import type { Lang } from '@/engine/lessons';
 import { defaultProps, PART } from '@/engine/parts';
 import { Sketch, SketchError } from '@/engine/sketch';
 import { EMPTY, TEMPLATES } from '@/engine/templates';
+import { DASHBOARD_SECTIONS, type DashboardSectionId } from '@/engine/topicAssistant';
 import { DEFAULT_ENV, type Bench, type Env, type PinRef } from '@/engine/types';
 import { validate, type Validation } from '@/engine/validate';
 import { World } from '@/engine/world';
 import type { Msg } from '@/platform/ai';
 import { draft, openStore, type Store } from '@/platform/storage';
 
-export type View = 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings';
+export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics';
 export interface AppSettings {
   showAcademy: boolean;
   showCourse30: boolean;
@@ -20,6 +22,14 @@ export interface AppSettings {
   showDeltaV: boolean;
   showLinks: boolean;
   showBlueprint: boolean;
+  showCalculators: boolean;
+  showCircuits: boolean;
+  showPlc: boolean;
+  showAutomotive: boolean;
+  showRobotics: boolean;
+  showComms: boolean;
+  showIot: boolean;
+  showEmbedded: boolean;
   autoRunSim: boolean;
 }
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -30,22 +40,30 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showDeltaV: true,
   showLinks: true,
   showBlueprint: true,
+  showCalculators: false,
+  showCircuits: false,
+  showPlc: false,
+  showAutomotive: false,
+  showRobotics: true,
+  showComms: false,
+  showIot: false,
+  showEmbedded: false,
   autoRunSim: true,
 };
 export interface Version { at: number; code: string; note: string }
 export interface Project { id: string; name: string; bench: Bench; code: string; edited: boolean; template?: string; versions: Version[]; updated: number }
-export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string }
+export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string; roboticsDone?: Record<string, boolean>; roboticsQuiz?: Record<string, number>; lastRoboticsLesson?: string }
 export interface Live { leds: Record<string, number>; relays: Record<string, boolean>; servo: Record<string, number>; oled: string[]; board: boolean; packets: number; time: number }
 const DARK: Live = { leds: {}, relays: {}, servo: {}, oled: [], board: false, packets: 0, time: 0 };
 
 interface State {
-  view: View; partId: string; lang: Lang;
+  view: View; activeSection: DashboardSectionId; partId: string; lang: Lang;
   bench: Bench; check: Validation; past: Bench[]; future: Bench[]; sel: string[]; selWire: string | null; from: PinRef | null;
   project: { id: string; name: string; template?: string; versions: Version[] }; code: string; edited: boolean; dirty: boolean;
   projects: Project[]; progress: Progress; settings: AppSettings; storage: 'loading' | Store['kind'] | 'error';
   env: Env; status: 'off' | 'running' | 'paused'; live: Live; serial: string; events: string[]; error: { msg: string; line: number } | null;
   chat: Msg[]; toast: string;
-  go(v: View, part?: string): void; set(p: Partial<State>): void; say(m: string): void; updateSettings(p: Partial<AppSettings>): void;
+  go(v: View, part?: string): void; goSection(id: DashboardSectionId): void; set(p: Partial<State>): void; say(m: string): void; updateSettings(p: Partial<AppSettings>): void;
   commit(b: Bench): void; preview(b: Bench): void; undo(): void; redo(): void;
   add(partId: string): void; remove(): void; duplicate(): void; rotate(): void; align(a: 'x' | 'z'): void; nudge(dx: number, dz: number): void; prop(uid: string, k: string, v: number): void;
   pin(r: PinRef): void; connect(a: PinRef, b: PinRef): void; cut(id: string): void;
@@ -54,6 +72,7 @@ interface State {
   complete(day: number, on: boolean): void; quiz(day: number, score: number): void;
   toggleCourseTopic(day: number, topic: string): void; completeCourseDay(day: number, on: boolean): void;
   toggleMultilingualTopic(topicId: string): void; recordMultilingualQuiz(topicId: string, score: number): void; setLastCourseTopic(topicId: string): void;
+  toggleRoboticsLesson(lessonId: string): void; recordRoboticsQuiz(lessonId: string, score: number): void; setLastRoboticsLesson(lessonId: string): void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -79,7 +98,7 @@ export const useApp = create<State>()((set, get) => {
   const snap = () => { if (world && sketch) set({ live: { leds: world.ledCurrents(), relays: world.relays(), servo: { ...world.servo }, oled: world.oled, board: world.boardLed(), packets: world.packets.length, time: sketch.time }, serial: world.serial, events: world.events }); };
   const start = structuredClone(TEMPLATES.find((t) => t.id === 'tank')!);
   return {
-    view: 'bench', partId: 'esp32-devkit-v1', lang: 'en',
+    view: 'bench', activeSection: 'bench', partId: 'esp32-devkit-v1', lang: 'en',
     bench: start.bench, check: check(start.bench), past: [], future: [], sel: [], selWire: null, from: null,
     project: { id: uid(), name: start.name, template: start.id, versions: [] }, code: generate(start.bench).code, edited: false, dirty: false,
     projects: [], progress: { done: {}, quiz: {} }, settings: DEFAULT_SETTINGS, storage: 'loading',
@@ -92,7 +111,24 @@ export const useApp = create<State>()((set, get) => {
       draft.set('settings', next);
     },
     say(m) { set({ toast: m }); clearTimeout(toastT); toastT = setTimeout(() => set({ toast: '' }), 3500); },
-    go(view, part) { set({ view, ...(part ? { partId: part } : {}) }); if (typeof location !== 'undefined' && location.hash !== '#' + view) try { history.replaceState(null, '', '#' + view); } catch { /* hash is only a convenience */ } },
+    go(view, part) { set({ view, activeSection: view as DashboardSectionId, ...(part ? { partId: part } : {}) }); if (typeof location !== 'undefined' && location.hash !== '#' + view) try { history.replaceState(null, '', '#' + view); } catch { /* hash is only a convenience */ } },
+    goSection(id) {
+      const meta = DASHBOARD_SECTIONS.find((s) => s.id === id) ?? DASHBOARD_SECTIONS[0]!;
+      if (meta.templateId) get().load(meta.templateId);
+      if (meta.courseId && meta.view === 'courses') {
+        const c = AZ_COURSES.find((x) => x.id === meta.courseId);
+        const firstTopic = c?.modules[0]?.topics[0];
+        if (firstTopic) get().setLastCourseTopic(firstTopic.id);
+      }
+      set({
+        activeSection: id,
+        view: meta.view,
+        ...(meta.partId ? { partId: meta.partId } : {}),
+      });
+      if (typeof location !== 'undefined' && location.hash !== '#' + meta.view) {
+        try { history.replaceState(null, '', '#' + meta.view); } catch { /* hash is only a convenience */ }
+      }
+    },
 
     commit(b) { apply(b, { past: [...get().past.slice(-79), get().bench], future: [] }); },
     preview(b) { set({ bench: b }); },
@@ -223,6 +259,28 @@ export const useApp = create<State>()((set, get) => {
       set({ progress: p });
       void store?.put('progress', p).catch(() => {});
     },
+    toggleRoboticsLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      const d = { ...(p.roboticsDone ?? {}) };
+      if (d[lessonId]) delete d[lessonId]; else d[lessonId] = true;
+      p.roboticsDone = d;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Progress was not saved.'));
+    },
+    recordRoboticsQuiz(lessonId, score) {
+      const p = structuredClone(get().progress);
+      const q = { ...(p.roboticsQuiz ?? {}) };
+      q[lessonId] = Math.max(score, q[lessonId] ?? 0);
+      p.roboticsQuiz = q;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Quiz score was not saved.'));
+    },
+    setLastRoboticsLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      p.lastRoboticsLesson = lessonId;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => {});
+    },
   };
 });
 
@@ -230,7 +288,7 @@ export const useApp = create<State>()((set, get) => {
 export function boot() {
   const s = useApp.getState();
   const h = typeof location === 'undefined' ? '' : location.hash.slice(1);
-  if (['bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings'].includes(h)) useApp.setState({ view: h as View });
+  if (['overview', 'bench', 'components', 'circuits', 'calculators', 'academy', 'course', 'courses', 'learning', 'deltav', 'links', 'projects', 'blueprint', 'settings', 'robotics'].includes(h)) useApp.setState({ view: h as View });
   const savedSettings = draft.get<Partial<AppSettings>>('settings');
   if (savedSettings) useApp.setState({ settings: { ...DEFAULT_SETTINGS, ...savedSettings } });
   const lang = draft.get<Lang>('lang');
@@ -244,7 +302,7 @@ export function boot() {
     try {
       const all = await st.load();
       const g = (all.progress ?? {}) as Partial<Progress>;
-      useApp.setState({ projects: Object.entries(all).filter(([k]) => k.startsWith('project-')).map(([, v]) => v as Project).sort((a, b) => b.updated - a.updated), progress: { done: g.done ?? {}, quiz: g.quiz ?? {}, courseDays: g.courseDays ?? {}, courseTopics: g.courseTopics ?? {}, coursesDone: g.coursesDone ?? {}, coursesQuiz: g.coursesQuiz ?? {}, lastCourseTopic: g.lastCourseTopic }, storage: st.kind });
+      useApp.setState({ projects: Object.entries(all).filter(([k]) => k.startsWith('project-')).map(([, v]) => v as Project).sort((a, b) => b.updated - a.updated), progress: { done: g.done ?? {}, quiz: g.quiz ?? {}, courseDays: g.courseDays ?? {}, courseTopics: g.courseTopics ?? {}, coursesDone: g.coursesDone ?? {}, coursesQuiz: g.coursesQuiz ?? {}, lastCourseTopic: g.lastCourseTopic, roboticsDone: g.roboticsDone ?? {}, roboticsQuiz: g.roboticsQuiz ?? {}, lastRoboticsLesson: g.lastRoboticsLesson }, storage: st.kind });
       store = st;
     } catch { useApp.setState({ storage: 'error' }); }
   });

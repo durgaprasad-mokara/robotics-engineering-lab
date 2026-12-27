@@ -94,7 +94,12 @@ function Rig({ view, n }: { view: { k: string; t: number }; n: number }) {
     if (!b.length) box.set(new THREE.Vector3(-6, 0, -5), new THREE.Vector3(6, 1, 5));
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()), f = Math.tan((38 * Math.PI) / 360);
     const dist = Math.max(s.x / (2 * f * (size.width / size.height)), (s.z * (view.k === 'top' ? 1 : 0.8)) / (2 * f)) * 1.12 + 2;
-    camera.position.copy(c).add((view.k === 'top' ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(-0.22, 0.86, 0.72)).normalize().multiplyScalar(dist));
+    const dir =
+      view.k === 'top' ? new THREE.Vector3(0, 1, 0.001)
+      : view.k === 'front' ? new THREE.Vector3(0, 0.25, 1)
+      : view.k === 'side' ? new THREE.Vector3(1, 0.25, 0)
+      : new THREE.Vector3(-0.22, 0.86, 0.72);
+    camera.position.copy(c).add(dir.normalize().multiplyScalar(dist));
     const o = controls as unknown as { target: THREE.Vector3; update(): void } | null;
     if (o) { o.target.copy(c); o.update(); } else camera.lookAt(c);
     invalidate();

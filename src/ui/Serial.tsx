@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { inArtifact } from '@/platform/claude';
+import { download } from '@/platform/download';
 import { useApp } from '@/state/store';
 import { Tabs } from './bits';
 
@@ -15,8 +16,20 @@ const Out = ({ text, empty }: { text: string; empty: string }) => {
 };
 const Send = ({ on, dis }: { on(t: string): void; dis: boolean }) => { const [t, set] = useState(''); return <form className="ask" onSubmit={(e) => { e.preventDefault(); on(t); set(''); }}><input id="serial-in" value={t} onChange={(e) => set(e.target.value)} placeholder="Send text to the board" aria-label="Send text to the board" autoComplete="off" /><button disabled={dis || !t}>Send</button></form>; };
 function Sim() {
-  const { serial, status, events, error } = useApp();
-  return <>{error && <p className="note bad">{error.msg}</p>}{events.map((e) => <p key={e} className="note warn">{e}</p>)}<Out text={serial} empty="Press Run. Serial output appears here." /><Send dis={status !== 'running'} on={(t) => useApp.getState().send(t)} /></>;
+  const { serial, status, events, error, project } = useApp();
+  const S = useApp.getState();
+  return <>
+    <div className="bar">
+      <span className="dim" style={{ fontSize: 12 }}>Baud: 115200 (simulated)</span>
+      <span className="sp" />
+      <button className="wb-mini" disabled={!serial} onClick={() => S.set({ serial: '' })}>Clear</button>
+      <button className="wb-mini" disabled={!serial} onClick={() => void download(`${project.name.replace(/\s+/g, '_') || 'serial'}.log`, serial)}>Download .log</button>
+    </div>
+    {error && <p className="note bad">{error.msg}</p>}
+    {events.map((e) => <p key={e} className="note warn">{e}</p>)}
+    <Out text={serial} empty="Press Run. Serial output appears here." />
+    <Send dis={status !== 'running'} on={(t) => useApp.getState().send(t)} />
+  </>;
 }
 /** Web Serial monitor. Read and write only: it never flashes firmware. */
 function Real() {

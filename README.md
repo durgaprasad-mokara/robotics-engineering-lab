@@ -51,3 +51,5 @@ Add sign-in and a shared rate limit to `/api/assistant`. Without them, anyone wh
 ## Known dependency notice
 
 `npm audit` reports issues in the copy of DOMPurify inside `monaco-editor`, with no fixed release at the time of writing. The app sanitises its own text with a patched DOMPurify and gives the editor only your code. Update `monaco-editor` when a fix appears.
+
+# robotics-engineering-lab

@@ -167,7 +167,16 @@ export default function CoursesView() {
 
         {showTrainer && (
           <div className="askbox" style={{ marginBottom: 16 }}>
-            <Assistant systemOverride={trainerPrompt} />
+            <Assistant
+              systemOverride={trainerPrompt}
+              topic={{
+                id: curTopic.id,
+                courseTitle: curCourse.title[lang],
+                moduleTitle: curMod.title[lang],
+                title: curTopic.title[lang],
+                content: curTopic.content[lang],
+              }}
+            />
           </div>
         )}
 

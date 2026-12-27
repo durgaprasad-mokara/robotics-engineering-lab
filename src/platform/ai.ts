@@ -1,8 +1,8 @@
 import { type AgentAction, type AgentHost, executeAgentTool } from '@/engine/agent';
 import { inArtifact, use } from './claude';
 
-export interface Msg { role: 'user' | 'assistant'; content: string; actions?: AgentAction[] }
-export interface AskOpts { onText(t: string): void; signal: AbortSignal; lang?: 'en' | 'te' | 'hi' }
+export interface Msg { role: 'user' | 'assistant'; content: string; actions?: AgentAction[]; citations?: string[] }
+export interface AskOpts { onText(t: string): void; signal: AbortSignal; lang?: 'en' | 'te' | 'hi'; mode?: 'local' | 'cloud'; ragContext?: string }
 export interface AgentOpts extends AskOpts { onActions?(actions: AgentAction[]): void; maxSteps?: number }
 export class AiError extends Error {}
 
@@ -27,9 +27,17 @@ You are also an AI Agent with tools to act directly on the virtual bench:
 - Use set_firmware or regenerate_firmware to update the Arduino sketch, and control_simulation to run, pause, stop, or send serial input.
 - When you finish acting, briefly explain what you built or changed and any remaining notes.`;
 
-export async function aiReady(): Promise<{ ok: boolean; why?: string }> {
-  if (inArtifact()) return (await use('sample')) ? { ok: true } : { ok: false, why: 'The assistant is not available in this view. Open the page on claude.ai while signed in.' };
-  try { const r = await fetch('/api/assistant'); const j = await r.json(); return j.ready ? { ok: true } : { ok: false, why: 'Add ANTHROPIC_API_KEY to .env.local and restart the server to use the assistant.' }; } catch { return { ok: false, why: 'The assistant server is not running.' }; }
+export async function aiReady(): Promise<{ ok: boolean; why?: string; mode?: 'local' | 'cloud' | 'offline'; ollamaModel?: string }> {
+  if (inArtifact()) return (await use('sample')) ? { ok: true, mode: 'cloud' } : { ok: false, why: 'The assistant is not available in this view. Open the page on claude.ai while signed in.' };
+  try {
+    const r = await fetch('/api/assistant');
+    const j = (await r.json()) as { ready?: boolean; mode?: 'local' | 'cloud' | 'offline'; ollamaModel?: string };
+    return j.ready
+      ? { ok: true, mode: j.mode, ollamaModel: j.ollamaModel }
+      : { ok: false, mode: 'offline', ollamaModel: j.ollamaModel, why: `Local Ollama (${j.ollamaModel || 'qwen2.5:7b'}) is offline. Start Ollama or add ANTHROPIC_API_KEY.` };
+  } catch {
+    return { ok: false, mode: 'offline', why: 'The assistant server is not running.' };
+  }
 }
 
 export async function ask(system: string, context: string, msgs: Msg[], o: AskOpts): Promise<string> {
@@ -45,7 +53,7 @@ export async function ask(system: string, context: string, msgs: Msg[], o: AskOp
       throw new AiError(e?.code === 'rate_limited' ? 'Claude is busy or your limit was reached. Wait a minute and try again.' : e?.code === 'not_granted' ? 'You declined the assistant for this page. Reload the page to be asked again.' : 'The answer did not arrive. Try again.');
     }
   }
-  const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ system, context, lang: o.lang, messages: recent }), signal: o.signal });
+  const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ system, context, ragContext: o.ragContext, mode: o.mode, lang: o.lang, messages: recent }), signal: o.signal });
   if (!r.ok || !r.body) throw new AiError((await r.json().catch(() => null))?.error ?? 'The answer did not arrive. Try again.');
   const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let text = '';
@@ -82,7 +90,7 @@ export async function askAgent(
     const r = await fetch('/api/assistant', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ system, context: getContext(), agent: true, lang: o.lang, messages: recent }),
+      body: JSON.stringify({ system, context: getContext(), ragContext: o.ragContext, mode: o.mode, agent: true, lang: o.lang, messages: recent }),
       signal: o.signal,
     });
     if (!r.ok || !r.body) throw new AiError((await r.json().catch(() => null))?.error ?? 'The answer did not arrive. Try again.');
