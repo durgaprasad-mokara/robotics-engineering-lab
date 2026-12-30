@@ -1,8 +1,22 @@
-# EngineeringVerse AI
+# ROBOTICS & IoT LAB (EngineeringVerse AI)
 
-A virtual electronics bench: wire an ESP32 and sensors in 3D, have the wiring checked, generate Arduino firmware from it, and run that firmware against the virtual circuit. It also has a component library, a circuit solver, calculators, a 30-day course in English, Telugu and Hindi, and an AI tutor.
+An integrated Robotics, Industrial IoT, Embedded Systems, Electronics, and Automation engineering platform built with Next.js, React, TypeScript, Three.js (`@react-three/fiber`), and Vitest.
 
-Read `docs/01-status-and-scope.md` first. It says what works and what does not.
+Read `docs/01-status-and-scope.md` for architecture notes.
+
+## Core Modules
+
+- **Overview & 10-Slide HD Engineering Showcase** (`src/ui/OverviewView.tsx`, `src/ui/LabHeroCarousel.tsx`) — Central directory of all platform sections with a responsive 16:9 Full HD carousel covering *Robotics + IoT*, *Robotics*, and *Industrial IoT*.
+- **3D Bench & Embedded Firmware Simulator** — Wire ESP32/sensors in 3D, validate connections, generate Arduino `.ino` firmware, and run it against the virtual circuit solver.
+- **Interactive 3D Engineering Lab & Electronic Components Library** (`src/ui/Interactive3DLabView.tsx`, `src/ui/ElectronicLibraryPanel.tsx`, `src/engine/lab3d/`) — Component catalog, equipment advisor, and interactive 3D industrial water-tank telemetry simulation.
+- **Modbus Engineering Studio** (`src/ui/ModbusStudioView.tsx`, `src/ui/modbus/`, `src/engine/modbus/`) —
+  - **ModScan32-Inspired Industrial Scanner** (`ModScan32Panel.tsx`): FC 01–06 / 0F / 10, read-only default with explicit write confirmation, poll counters, diagnostics, and CRC-16/MODBUS validation.
+  - **Real USB-to-RS485 & Modbus TCP**: Web Serial API support, optional local Windows bridge (`scripts/modbus-agent.mjs`), and `/api/modbus/tcp`.
+  - **ElMeasure LG+ 5310 Energy Meter** (`Lg5310Panel.tsx`, `src/engine/modbus/lg5310.ts`): Official 40101–40217 register map with FLOAT32 / Unsigned Long decoding and ABCD/BADC/CDAB/DCBA endianness verification.
+  - **Learning Curriculum**: Beginner, Intermediate, and Advanced Modbus topics.
+- **Binary-Hexadecimal-Decimal-Base64 Converter & Checksum Analyzer** (`src/ui/DataConverterView.tsx`, `src/engine/converter/`) — Real-time UTF-8 Text, Binary, Hexadecimal, Base64, Decimal, CRC32, MD5, SHA-1, RIPEMD-128, GOST, and Modbus RTU CRC-16 packet inspector.
+- **Industrial Hex Analyzer & Endian Converter** (`src/ui/HexAnalyzerView.tsx`, `src/engine/hexAnalyzer/`) — IEEE 754 FLOAT32, INT32/UINT32, INT16/UINT16, ASCII/UTF-8, binary bit-level inspection, and ABCD/DCBA/BADC/CDAB byte/word ordering.
+- **Platform Workspace** (`src/ui/PlatformWorkspaceView.tsx`, `src/engine/platform/`) — Unified learning roadmaps, tasks, attendance, timetable, notifications, feedback, and analytics (`supabase/migrations/0005_modbus_studio.sql`, `0006_unified_platform.sql`).
 
 ## Run it
 
@@ -51,5 +65,3 @@ Add sign-in and a shared rate limit to `/api/assistant`. Without them, anyone wh
 ## Known dependency notice
 
 `npm audit` reports issues in the copy of DOMPurify inside `monaco-editor`, with no fixed release at the time of writing. The app sanitises its own text with a patched DOMPurify and gives the editor only your code. Update `monaco-editor` when a fix appears.
-
-# robotics-engineering-lab
