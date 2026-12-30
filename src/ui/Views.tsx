@@ -12,17 +12,30 @@ import { useApp } from '@/state/store';
 import { DOCS } from '@/docs.gen';
 import Assistant from './Assistant';
 import { copy, Md, Num, Tabs } from './bits';
+import ElectronicLibraryPanel from './ElectronicLibraryPanel';
 import ProjectPlatform from './ProjectPlatform';
 const Solo = lazy(() => import('./Scene').then((m) => ({ default: m.SoloModel })));
 const TR = { datasheet: 'Ratings read in a datasheet', mixed: 'Ratings partly checked', unverified: 'Ratings not checked' };
 
 export function Components() {
   const { partId } = useApp(), S = useApp.getState(), d = PART[partId]!;
+  const [libMode, setLibMode] = useState<'bench' | 'electronic'>('bench');
   const [q, setQ] = useState(''), [cat, setCat] = useState('All'), [tab, setTab] = useState<'about' | 'pins' | 'specs' | 'use' | 'ask'>('about');
   const top = useRef<HTMLDivElement>(null);
   const list = PARTS.filter((p) => (cat === 'All' || p.category === cat) && `${p.name} ${p.mpn} ${p.mfr} ${p.summary}`.toLowerCase().includes(q.toLowerCase().trim()));
   const rel = TEMPLATES.filter((t) => t.bench.parts.some((p) => p.partId === d.id));
-  return <div className="split"><aside><div className="bar"><input id="lib-q" type="search" placeholder={`Search ${PARTS.length} parts`} aria-label="Search components" value={q} onChange={(e) => setQ(e.target.value)} /><select id="lib-c" aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}>{['All', ...new Set(PARTS.map((p) => p.category))].map((c) => <option key={c}>{c}</option>)}</select></div>
+  if (libMode === 'electronic') {
+    return (
+      <div className="page">
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setLibMode('bench')}>3D Bench Parts ({PARTS.length})</button>
+          <button type="button" className="pri" onClick={() => setLibMode('electronic')}>Electronic Components &amp; Sensors Library</button>
+        </div>
+        <ElectronicLibraryPanel />
+      </div>
+    );
+  }
+  return <div className="split"><aside><div className="bar"><button type="button" className="pri" style={{ width: '100%' }} onClick={() => setLibMode('electronic')}>Open Electronic &amp; Sensor Library →</button><input id="lib-q" type="search" placeholder={`Search ${PARTS.length} parts`} aria-label="Search components" value={q} onChange={(e) => setQ(e.target.value)} /><select id="lib-c" aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)}>{['All', ...new Set(PARTS.map((p) => p.category))].map((c) => <option key={c}>{c}</option>)}</select></div>
     <ul className="lst">{list.map((p) => <li key={p.id}><button aria-current={p.id === d.id} onClick={() => { S.set({ partId: p.id }); top.current?.scrollIntoView({ block: 'start' }); }}><i style={{ background: p.color }} /><span>{p.name}<small>{p.summary}</small></span></button></li>)}{!list.length && <li className="pad dim">No part matches.</li>}</ul></aside>
     <article ref={top}><header className="ph"><div><h1>{d.name}</h1><p>{d.mfr} · {d.mpn}</p></div><button className="pri" onClick={() => { S.add(d.id); S.go('bench'); }}>Add to bench</button></header>
       <div className="solo"><Suspense fallback={<p className="pad dim">Loading the model…</p>}><Solo id={d.id} /></Suspense><p className="legal">Illustrative model. {d.dimsNote}</p></div>

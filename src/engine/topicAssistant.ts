@@ -150,12 +150,17 @@ export type DashboardSectionId =
   | 'links'
   | 'deltav'
   | 'blueprint'
-  | 'settings';
+  | 'settings'
+  | 'modbus'
+  | 'converter'
+  | 'hexanalyzer'
+  | 'workspace'
+  | 'lab3d';
 
 export interface DashboardSectionMeta {
   id: DashboardSectionId;
   label: Record<Lang, string>;
-  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded';
+  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
   courseId?: string;
   partId?: string;
   templateId?: string;
@@ -163,11 +168,16 @@ export interface DashboardSectionMeta {
 
 export const DASHBOARD_SECTIONS: DashboardSectionMeta[] = [
   { id: 'overview', label: { en: 'Overview', te: 'అవలోకనం', hi: 'ओवरव्यू' }, view: 'overview' },
+  { id: 'workspace', label: { en: 'Execution Hub', te: 'ఎగ్జిక్యూషన్ హబ్', hi: 'एग्जीक्यूशन हब' }, view: 'workspace' },
   { id: 'bench', label: { en: '3D Bench', te: '3D బెంచ్', hi: '3D बेंच' }, view: 'bench' },
+  { id: 'lab3d', label: { en: '3D Engineering Lab', te: '3D ఇంజనీరింగ్ ల్యాబ్', hi: '3D इंजीनियरिंग लैब' }, view: 'lab3d' },
   { id: 'electrical', label: { en: 'Electrical Engineering', te: 'ఎలక్ట్రికల్ ఇంజనీరింగ్', hi: 'इलेक्ट्रिकल इंजीनियरिंग' }, view: 'deltav', courseId: 'c01-electrical-fundamentals' },
   { id: 'electronics', label: { en: 'Electronics', te: 'ఎలక్ట్రానిక్స్', hi: 'इलेक्ट्रॉनिक्स' }, view: 'circuits', courseId: 'c02-electronics-engineering' },
   { id: 'components', label: { en: 'Components', te: 'భాగాలు', hi: 'कंपोनेंट्स' }, view: 'components', courseId: 'c02-electronics-engineering' },
   { id: 'embedded', label: { en: 'Embedded Studio', te: 'ఎంబెడెడ్ స్టూడియో', hi: 'एम्बेडेड स्टूडियो' }, view: 'embedded' },
+  { id: 'modbus', label: { en: 'Modbus Studio', te: 'మోడ్‌బస్ స్టూడియో', hi: 'मोडबस स्टूडियो' }, view: 'modbus' },
+  { id: 'converter', label: { en: 'Data Converter', te: 'డేటా కన్వర్టర్', hi: 'डेटा कनवर्टर' }, view: 'converter' },
+  { id: 'hexanalyzer', label: { en: 'Hex Analyzer', te: 'హెక్స్ అనలైజర్', hi: 'हेक्स एनालाइजर' }, view: 'hexanalyzer' },
   { id: 'esp32', label: { en: 'ESP32', te: 'ESP32', hi: 'ESP32' }, view: 'bench', partId: 'esp32-devkit-v1', courseId: 'c03-embedded-systems' },
   { id: 'sensors', label: { en: 'Sensors', te: 'సెన్సార్లు', hi: 'सेंसर' }, view: 'components', partId: 'hc-sr04', courseId: 'c04-sensors-instrumentation' },
   { id: 'iot', label: { en: 'IoT & IIoT', te: 'IoT & IIoT', hi: 'IoT & IIoT' }, view: 'courses', courseId: 'c06-iot-iiot' },
@@ -193,6 +203,46 @@ export function resolveSectionTopic(
   lastRoboticsLesson?: string,
   lastEmbeddedLesson?: string,
 ): TopicContext {
+  if (sectionId === 'lab3d') {
+    return {
+      id: 'sec:lab3d',
+      courseTitle: 'Interactive 3D Engineering Lab',
+      moduleTitle: '5-Tank Radar & LoRaWAN, Equipment Advisor, BOM & Cloud Telemetry',
+      title: '3D Engineering Lab',
+    };
+  }
+  if (sectionId === 'workspace') {
+    return {
+      id: 'sec:workspace',
+      courseTitle: 'ROBOTICS & IoT LAB Execution Hub',
+      moduleTitle: 'Tasks, Timetable, Attendance, QA, Reports & RBAC',
+      title: 'Execution & Management Hub',
+    };
+  }
+  if (sectionId === 'hexanalyzer') {
+    return {
+      id: 'sec:hexanalyzer',
+      courseTitle: 'Industrial Hex Analyzer & Endian Converter',
+      moduleTitle: 'IEEE-754 FLOAT32 / UINT32 / INT32 / INT16 / ABCD-DCBA-BADC-CDAB',
+      title: 'Industrial Hex Analyzer',
+    };
+  }
+  if (sectionId === 'converter') {
+    return {
+      id: 'sec:converter',
+      courseTitle: 'Data Converter & Checksum Analyzer',
+      moduleTitle: 'UTF-8 / Binary / Hex / Base64 / CRC32 / MD5 / SHA-1 / RIPEMD-128 / GOST',
+      title: 'Data Converter & Checksum Analyzer',
+    };
+  }
+  if (sectionId === 'modbus') {
+    return {
+      id: 'sec:modbus',
+      courseTitle: 'Modbus Engineering Studio',
+      moduleTitle: 'Industrial Modbus RTU / ASCII / TCP & RS485',
+      title: 'Modbus Engineering Studio',
+    };
+  }
   if (sectionId === 'embedded') {
     const l = EMBEDDED_LESSONS.find((x) => x.id === lastEmbeddedLesson) ?? EMBEDDED_LESSONS[0]!;
     return {

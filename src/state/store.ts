@@ -13,7 +13,7 @@ import { World } from '@/engine/world';
 import type { Msg } from '@/platform/ai';
 import { draft, openStore, type Store } from '@/platform/storage';
 
-export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded';
+export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
 export interface AppSettings {
   showAcademy: boolean;
   showCourse30: boolean;
@@ -30,6 +30,9 @@ export interface AppSettings {
   showComms: boolean;
   showIot: boolean;
   showEmbedded: boolean;
+  showModbus: boolean;
+  showConverter: boolean;
+  showHexAnalyzer: boolean;
   autoRunSim: boolean;
 }
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,11 +51,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showComms: false,
   showIot: false,
   showEmbedded: true,
+  showModbus: true,
+  showConverter: true,
+  showHexAnalyzer: true,
   autoRunSim: true,
 };
 export interface Version { at: number; code: string; note: string }
 export interface Project { id: string; name: string; bench: Bench; code: string; edited: boolean; template?: string; versions: Version[]; updated: number }
-export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string; roboticsDone?: Record<string, boolean>; roboticsQuiz?: Record<string, number>; lastRoboticsLesson?: string; embeddedDone?: Record<string, boolean>; embeddedQuiz?: Record<string, number>; lastEmbeddedLesson?: string }
+export interface Progress { done: Record<number, number>; quiz: Record<number, number>; courseDays?: Record<number, number>; courseTopics?: Record<string, boolean>; coursesDone?: Record<string, boolean>; coursesQuiz?: Record<string, number>; lastCourseTopic?: string; roboticsDone?: Record<string, boolean>; roboticsQuiz?: Record<string, number>; lastRoboticsLesson?: string; embeddedDone?: Record<string, boolean>; embeddedQuiz?: Record<string, number>; lastEmbeddedLesson?: string; modbusDone?: Record<string, boolean>; modbusQuiz?: Record<string, number>; lastModbusLesson?: string }
 export interface Live { leds: Record<string, number>; relays: Record<string, boolean>; servo: Record<string, number>; oled: string[]; board: boolean; packets: number; time: number }
 const DARK: Live = { leds: {}, relays: {}, servo: {}, oled: [], board: false, packets: 0, time: 0 };
 
@@ -74,6 +80,7 @@ interface State {
   toggleMultilingualTopic(topicId: string): void; recordMultilingualQuiz(topicId: string, score: number): void; setLastCourseTopic(topicId: string): void;
   toggleRoboticsLesson(lessonId: string): void; recordRoboticsQuiz(lessonId: string, score: number): void; setLastRoboticsLesson(lessonId: string): void;
   toggleEmbeddedLesson(lessonId: string): void; recordEmbeddedQuiz(lessonId: string, score: number): void; setLastEmbeddedLesson(lessonId: string): void;
+  toggleModbusLesson(lessonId: string): void; recordModbusQuiz(lessonId: string, score: number): void; setLastModbusLesson(lessonId: string): void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -297,6 +304,28 @@ export const useApp = create<State>()((set, get) => {
       p.embeddedQuiz = q;
       set({ progress: p });
       void store?.put('progress', p).catch(() => get().say('Quiz score was not saved.'));
+    },
+    toggleModbusLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      const d = { ...(p.modbusDone ?? {}) };
+      if (d[lessonId]) delete d[lessonId]; else d[lessonId] = true;
+      p.modbusDone = d;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Progress was not saved.'));
+    },
+    recordModbusQuiz(lessonId, score) {
+      const p = structuredClone(get().progress);
+      const q = { ...(p.modbusQuiz ?? {}) };
+      q[lessonId] = Math.max(score, q[lessonId] ?? 0);
+      p.modbusQuiz = q;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => get().say('Quiz score was not saved.'));
+    },
+    setLastModbusLesson(lessonId) {
+      const p = structuredClone(get().progress);
+      p.lastModbusLesson = lessonId;
+      set({ progress: p });
+      void store?.put('progress', p).catch(() => {});
     },
     setLastEmbeddedLesson(lessonId) {
       const p = structuredClone(get().progress);

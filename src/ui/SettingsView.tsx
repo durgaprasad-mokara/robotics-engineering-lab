@@ -97,6 +97,18 @@ export default function SettingsView() {
             <span>Embedded Systems</span>
           </label>
           <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showModbus} onChange={(e) => S.updateSettings({ showModbus: e.target.checked })} />
+            <span>Modbus Engineering Studio</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showConverter} onChange={(e) => S.updateSettings({ showConverter: e.target.checked })} />
+            <span>Data Converter &amp; Checksum Analyzer</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
+            <input type="checkbox" checked={settings.showHexAnalyzer} onChange={(e) => S.updateSettings({ showHexAnalyzer: e.target.checked })} />
+            <span>Industrial Hex Analyzer</span>
+          </label>
+          <label className="ck" style={{ padding: 10, border: '1px solid var(--ln)', borderRadius: 6 }}>
             <input type="checkbox" checked={settings.showCourse30} onChange={(e) => S.updateSettings({ showCourse30: e.target.checked })} />
             <span>{t.nav.course}</span>
           </label>

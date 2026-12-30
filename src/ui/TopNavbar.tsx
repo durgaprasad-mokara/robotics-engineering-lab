@@ -20,28 +20,30 @@ const PRIMARY_DESKTOP_IDS: DashboardSectionId[] = [
   'bench',
   'robotics',
   'embedded',
-  'components',
-  'projects',
+  'modbus',
+  'converter',
 ];
 
 const PRIMARY_TABLET_IDS: DashboardSectionId[] = [
   'overview',
   'bench',
-  'robotics',
-  'embedded',
+  'modbus',
+  'converter',
 ];
 
 const shortLabel = (sec: DashboardSectionMeta, lang: Lang): string => {
   if (lang === 'en') {
     if (sec.id === 'robotics') return 'Robotics';
     if (sec.id === 'embedded') return 'Embedded';
+    if (sec.id === 'modbus') return 'Modbus';
+    if (sec.id === 'converter') return 'Converter';
   }
   return sec.label[lang];
 };
 
 const GROUP_LABELS: Array<{ title: string; ids: DashboardSectionId[] }> = [
-  { title: 'Workspace', ids: ['overview', 'bench', 'projects'] },
-  { title: 'Engineering & Labs', ids: ['robotics', 'embedded', 'electrical', 'electronics', 'components', 'esp32', 'sensors', 'water', 'iot', 'comms', 'automotive', 'plc', 'circuits', 'calculators'] },
+  { title: 'Workspace', ids: ['overview', 'workspace', 'bench', 'projects'] },
+  { title: 'Engineering & Labs', ids: ['lab3d', 'robotics', 'embedded', 'modbus', 'converter', 'hexanalyzer', 'electrical', 'electronics', 'components', 'esp32', 'sensors', 'water', 'iot', 'comms', 'automotive', 'plc', 'circuits', 'calculators'] },
   { title: 'Learning & Reference', ids: ['courses', 'learning', 'links'] },
   { title: 'System', ids: ['settings'] },
 ];
@@ -70,6 +72,9 @@ export default function TopNavbar() {
         if (s.id === 'comms') return settings.showComms;
         if (s.id === 'iot') return settings.showIot;
         if (s.id === 'embedded') return settings.showEmbedded;
+        if (s.id === 'modbus') return settings.showModbus;
+        if (s.id === 'converter') return settings.showConverter;
+        if (s.id === 'hexanalyzer') return settings.showHexAnalyzer;
         return true;
       }),
     [settings],
@@ -170,8 +175,8 @@ export default function TopNavbar() {
               <rect x="7" y="7" width="14" height="14" rx="2" fill="#ff7a3d" />
               <path d="M10 2v5M14 2v5M18 2v5M10 21v5M14 21v5M18 21v5M2 10h5M2 14h5M2 18h5M21 10h5M21 14h5M21 18h5" stroke="#5aa9ff" strokeWidth="1.8" />
             </svg>
-            <span className="tnav-brand-full">ROBOTICS ENGINEERING LAB</span>
-            <span className="tnav-brand-short">ROBOTICS LAB</span>
+            <span className="tnav-brand-full">ROBOTICS &amp; IoT LAB</span>
+            <span className="tnav-brand-short">ROBOTICS &amp; IoT LAB</span>
           </a>
         </div>
 
@@ -338,7 +343,7 @@ export default function TopNavbar() {
       {mobileOpen && (
         <div className="tnav-overlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
           <div className="tnav-overlay-head">
-            <strong>ROBOTICS ENGINEERING LAB</strong>
+            <strong>ROBOTICS &amp; IoT LAB</strong>
             <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">✕</button>
           </div>
           <div className="tnav-overlay-body">

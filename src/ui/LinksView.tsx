@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { VERIFIED_ENGINEERING_NEWS } from '@/engine/electronicLibrary';
 import { tr } from '@/engine/i18n';
 import { useDeltaV } from '@/state/deltavStore';
 import { useApp } from '@/state/store';
@@ -125,6 +126,26 @@ export default function LinksView() {
           <button onClick={() => { setDvPage('iot'); S.go('deltav'); }}>ESP32 Water Pump Project</button>
           <button onClick={() => S.go('projects')}>{t.nav.projects}</button>
           <button onClick={() => S.go('settings')}>{t.nav.settings}</button>
+        </div>
+      </section>
+
+      <section style={{ marginBottom: 24 }}>
+        <h2>Daily Engineering News &amp; Verified Updates</h2>
+        <div className="dv-lab-grid">
+          {VERIFIED_ENGINEERING_NEWS.map((n) => (
+            <div key={n.id} className="dv-lab-card">
+              <div className="dv-lab-top">
+                <h3>{n.headline}</h3>
+                <span className="mb-badge ok">{n.publishedDate}</span>
+              </div>
+              <small className="dim">{n.category} · Source: <a href={n.sourceUrl} target="_blank" rel="noreferrer">{n.source}</a></small>
+              <p style={{ fontSize: 13.5, marginTop: 6 }}>{n.summary}</p>
+              <p className="dim" style={{ fontSize: 12.5 }}>{n.technicalExplanation}</p>
+              <div className="dv-lab-foot">
+                <button className="pri" onClick={() => S.go(n.relatedSection)}>Explore Related Module →</button>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

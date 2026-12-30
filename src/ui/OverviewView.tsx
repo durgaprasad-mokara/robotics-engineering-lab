@@ -1,203 +1,191 @@
 'use client';
+import { useMemo } from 'react';
 import { AZ_COURSES } from '@/engine/coursesAZ';
+import { EMBEDDED_LESSONS } from '@/engine/embeddedStudio';
+import { MODBUS_CURRICULUM } from '@/engine/modbus/curriculum';
+import { loadModbusProjects } from '@/engine/modbus/projects';
+import { OVERVIEW_DIRECTORY_GROUPS } from '@/engine/overviewDirectory';
 import { PARTS } from '@/engine/parts';
+import {
+  computeAttendanceDurationMs,
+  createStarterPlatformState,
+  getLocalDateString,
+} from '@/engine/platform/engine';
+import type { PlatformStateData } from '@/engine/platform/types';
 import { PRESETS } from '@/engine/presets';
+import { ALL_ROBOTICS_LESSONS } from '@/engine/roboticsCurriculum';
 import { TEMPLATES } from '@/engine/templates';
-import { useApp, type View } from '@/state/store';
+import { DASHBOARD_SECTIONS, type DashboardSectionId } from '@/engine/topicAssistant';
+import { useApp } from '@/state/store';
+import LabHeroCarousel from './LabHeroCarousel';
 
-interface DomainCard {
-  id: string;
-  title: string;
-  items: string[];
-  actionLabel: string;
-  run: () => void;
+function readPlatformData(): PlatformStateData {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem('ev_unified_platform_v1');
+      if (raw) return JSON.parse(raw) as PlatformStateData;
+    }
+  } catch { /* fallback */ }
+  return createStarterPlatformState();
 }
 
 export default function OverviewView() {
-  const { project, bench, projects, progress, status, lang, check } = useApp();
+  const { project, bench, projects, progress, status, lang, check, chat } = useApp();
   const S = useApp.getState();
 
-  const totalTopics = AZ_COURSES.reduce((acc, c) => acc + c.modules.reduce((mAcc, m) => mAcc + m.topics.length, 0), 0);
-  const doneTopics = Object.values(progress.coursesDone ?? {}).filter(Boolean).length;
+  const platform = useMemo(() => readPlatformData(), []);
+  const modbusProjects = useMemo(() => loadModbusProjects().projects, []);
 
-  const openCourse = (courseId: string) => {
-    const c = AZ_COURSES.find((x) => x.id === courseId);
-    const firstTopic = c?.modules[0]?.topics[0];
-    if (firstTopic) S.setLastCourseTopic(firstTopic.id);
-    S.go('courses');
+  const totalAzTopics = useMemo(
+    () => AZ_COURSES.reduce((acc, c) => acc + c.modules.reduce((mAcc, m) => mAcc + m.topics.length, 0), 0),
+    [],
+  );
+  const doneAzTopics = Object.values(progress.coursesDone ?? {}).filter(Boolean).length;
+  const doneRobotics = Object.values(progress.roboticsDone ?? {}).filter(Boolean).length;
+  const doneEmbedded = Object.values(progress.embeddedDone ?? {}).filter(Boolean).length;
+  const doneModbus = Object.values(progress.modbusDone ?? {}).filter(Boolean).length;
+
+  const totalLessonsAll = totalAzTopics + ALL_ROBOTICS_LESSONS.length + EMBEDDED_LESSONS.length + MODBUS_CURRICULUM.length;
+  const completedLessonsAll = doneAzTopics + doneRobotics + doneEmbedded + doneModbus;
+  const learningPct = totalLessonsAll > 0 ? Math.round((completedLessonsAll / totalLessonsAll) * 100) : 0;
+
+  const totalProjects = projects.length + platform.projects.length + modbusProjects.length;
+  const completedProjects = platform.projects.filter((p) => p.stage === 'completed').length;
+  const activeProjects = totalProjects - completedProjects;
+
+  const today = getLocalDateString(Date.now(), platform.timezone);
+  const todayAtt = platform.attendance.find((a) => a.localDate === today);
+  const attDur = todayAtt ? computeAttendanceDurationMs(todayAtt) : { activeWorkMs: 0, totalBreakMs: 0 };
+  const completedTasks = platform.tasks.filter((t) => t.status === 'completed').length;
+  const unreadNotifs = platform.notifications.filter((n) => !n.read).length;
+
+  const getSectionStats = (id: DashboardSectionId): { info: string; badge: string; pct?: number } => {
+    switch (id) {
+      case 'workspace':
+        return {
+          info: `${completedTasks}/${platform.tasks.length} tasks · ${unreadNotifs} unread alerts · ${todayAtt ? `${(attDur.activeWorkMs / 3600_000).toFixed(1)}h today` : 'Not checked in'}`,
+          badge: platform.tasks.length > 0 ? 'Active' : 'Empty',
+          pct: platform.tasks.length > 0 ? Math.round((completedTasks / platform.tasks.length) * 100) : 0,
+        };
+      case 'projects':
+        return { info: `${projects.length} saved · ${TEMPLATES.length} starter templates`, badge: `${totalProjects} Total` };
+      case 'bench':
+        return { info: `Active: ${project.name} (${bench.parts.length} parts, ${bench.wires.length} wires)`, badge: status === 'off' ? 'Ready' : status.toUpperCase() };
+      case 'courses':
+        return { info: `${doneAzTopics}/${totalAzTopics} topics across ${AZ_COURSES.length} courses`, badge: `${Math.round((doneAzTopics / totalAzTopics) * 100)}%`, pct: Math.round((doneAzTopics / totalAzTopics) * 100) };
+      case 'learning':
+        return { info: `${completedLessonsAll}/${totalLessonsAll} total lessons completed`, badge: `${learningPct}%`, pct: learningPct };
+      case 'robotics':
+        return { info: `${doneRobotics}/${ALL_ROBOTICS_LESSONS.length} robotics lessons completed`, badge: 'Available', pct: Math.round((doneRobotics / ALL_ROBOTICS_LESSONS.length) * 100) };
+      case 'embedded':
+        return { info: `${doneEmbedded}/${EMBEDDED_LESSONS.length} embedded lessons · Monaco IDE`, badge: 'Available', pct: Math.round((doneEmbedded / EMBEDDED_LESSONS.length) * 100) };
+      case 'modbus':
+        return { info: `${modbusProjects.length} projects · ${doneModbus}/${MODBUS_CURRICULUM.length} lessons · LG+ 5310`, badge: 'Available', pct: Math.round((doneModbus / MODBUS_CURRICULUM.length) * 100) };
+      case 'converter':
+        return { info: 'Text, Binary, Hex, Decimal, Base64, CRC32, MD5, SHA-1, RIPEMD-128, GOST', badge: 'Ready' };
+      case 'hexanalyzer':
+        return { info: 'FLOAT32, UINT32, INT32, INT16/UINT16 across ABCD/DCBA/BADC/CDAB', badge: 'Ready' };
+      case 'circuits':
+        return { info: `${PRESETS.length} verified SPICE circuit presets`, badge: 'Ready' };
+      case 'components':
+        return { info: `${PARTS.length} verified hardware & electronic parts`, badge: 'Catalog' };
+      case 'links':
+        return { info: `${platform.documents.length} indexed manual(s) & technical links`, badge: 'Available' };
+      case 'settings':
+        return { info: `Language: ${lang.toUpperCase()} · ${chat.length} AI chat msg(s) · ${check.findings.length} bench findings`, badge: 'Configured' };
+      default:
+        return { info: 'Integrated module in ROBOTICS & IoT LAB', badge: 'Available' };
+    }
   };
-
-  const domains: DomainCard[] = [
-    {
-      id: 'electrical',
-      title: 'Electrical Engineering',
-      items: ['AC/DC Circuits', 'Motors & Starters', 'Power Systems', 'Protection'],
-      actionLabel: 'Open GridLab & Circuits',
-      run: () => S.go('deltav'),
-    },
-    {
-      id: 'electronics',
-      title: 'Electronics',
-      items: ['Basic Components', 'Analog & Op-Amps', 'Digital Logic', 'Power Electronics'],
-      actionLabel: 'Open Circuit Solver',
-      run: () => S.go('circuits'),
-    },
-    {
-      id: 'embedded',
-      title: 'Embedded Systems',
-      items: ['ESP32 DevKit V1', 'Arduino Uno', 'Raspberry Pi', 'GPIO & Firmware'],
-      actionLabel: 'Open 3D Bench',
-      run: () => S.go('bench'),
-    },
-    {
-      id: 'iot',
-      title: 'IoT & Industrial IoT',
-      items: ['MQTT', 'Modbus RTU', 'RS485', 'LoRaWAN & Gateways'],
-      actionLabel: 'Load Modbus / LoRa',
-      run: () => S.go('projects'),
-    },
-    {
-      id: 'sensors',
-      title: 'Sensors & Instrumentation',
-      items: ['Ultrasonic & Radar', 'Vibration & Strain', 'Load Cell', 'Flow & Temperature'],
-      actionLabel: 'Browse Sensors',
-      run: () => S.go('components', 'hc-sr04'),
-    },
-    {
-      id: 'robotics',
-      title: 'Robotics',
-      items: ['DC & Servo Motors', 'Motor Drivers', 'Kinematics', 'Autonomous Control'],
-      actionLabel: 'Robotics Course',
-      run: () => openCourse('c09-robotics-control'),
-    },
-    {
-      id: 'water',
-      title: 'Water & Smart Metering',
-      items: ['Water Flow Meters', 'Level Monitoring', 'Automatic Pump Control', 'Leakage Detection'],
-      actionLabel: 'Open Pump Project',
-      run: () => { S.load('tank'); S.go('bench'); },
-    },
-    {
-      id: 'automotive',
-      title: 'Automotive & EV',
-      items: ['Vehicle Monitoring', 'CAN Bus', 'EV Batteries', 'Motor Control'],
-      actionLabel: 'Industrial Comms',
-      run: () => openCourse('c05-industrial-comms'),
-    },
-    {
-      id: 'automation',
-      title: 'Industrial Automation',
-      items: ['PLC & Ladder Logic', 'HMI & SCADA', 'VFD & Contactors', 'Control Panels'],
-      actionLabel: 'PLC & SCADA Course',
-      run: () => openCourse('c08-plc-hmi-scada'),
-    },
-  ];
-
-  const go = (v: View, part?: string) => S.go(v, part);
 
   return (
     <div className="page wb-overview">
+      <LabHeroCarousel />
       <header className="ph">
         <div>
-          <h1>Robotics Engineering Lab — Unified Workspace</h1>
+          <h1>ROBOTICS &amp; IoT LAB — Platform Overview</h1>
           <p className="dim">
-            Active Project: <b>{project.name}</b> ({bench.parts.length} parts, {bench.wires.length} wires) ·{' '}
-            Simulator: <b>{status === 'off' ? 'Ready' : status}</b> · Language: <b>{lang.toUpperCase()}</b>
+            Central directory of all {DASHBOARD_SECTIONS.length - 1} navigation sections · Active Bench: <b>{project.name}</b> · Language: <b>{lang.toUpperCase()}</b>
           </p>
         </div>
         <div className="qs">
-          <button className="pri" onClick={() => { S.blank(); go('bench'); }}>+ New Project</button>
-          <button onClick={() => go('bench')}>Open 3D Bench</button>
+          <button className="pri" onClick={() => S.goSection('workspace')}>Open Execution Hub</button>
+          <button onClick={() => S.goSection('bench')}>Open 3D Bench</button>
         </div>
       </header>
 
-      <section className="dv-stats-bar" aria-label="Workspace summary">
+      {/* Top Live Summary Bar */}
+      <section className="dv-stats-bar" aria-label="Platform summary">
         <div className="dv-stat">
-          <b>{projects.length + TEMPLATES.length}</b>
-          <span>Projects ({projects.length} saved · {TEMPLATES.length} starter)</span>
+          <b>{totalProjects}</b>
+          <span>Projects ({activeProjects} active · {completedProjects} completed)</span>
         </div>
         <div className="dv-stat">
-          <b>{PARTS.length}</b>
-          <span>Verified 3D &amp; Electrical Parts</span>
+          <b>{completedLessonsAll} / {totalLessonsAll}</b>
+          <span>Learning Progress ({learningPct}%)</span>
         </div>
         <div className="dv-stat">
-          <b>{PRESETS.length}</b>
-          <span>SPICE Circuit Presets</span>
+          <b>{completedTasks} / {platform.tasks.length}</b>
+          <span>Execution Tasks Completed</span>
         </div>
         <div className="dv-stat">
-          <b>{doneTopics} / {totalTopics}</b>
-          <span>A–Z Course Topics Completed</span>
+          <b>{todayAtt ? `${(attDur.activeWorkMs / 3600_000).toFixed(1)}h` : 'Not Checked In'}</b>
+          <span>Attendance ({today})</span>
         </div>
         <div className="dv-stat">
-          <b>{check.findings.length}</b>
-          <span>Active Bench Findings</span>
+          <b>{unreadNotifs}</b>
+          <span>Unread Notifications</span>
         </div>
       </section>
 
-      <section className="wb-ov-block">
-        <h2>Quick Actions</h2>
-        <div className="qs">
-          <button className="pri" onClick={() => { S.blank(); go('bench'); }}>Create New Project</button>
-          <button onClick={() => go('bench')}>Open 3D Workbench</button>
-          <button onClick={() => go('components')}>Add Component</button>
-          <button onClick={() => go('circuits')}>Build SPICE Circuit</button>
-          <button onClick={() => { go('bench'); if (!check.blocked && bench.parts.length && status === 'off') S.run(); }}>Open Simulator</button>
-          <button onClick={() => go('courses')}>Browse 12 Courses</button>
-          <button onClick={() => go('calculators')}>Engineering Calculators</button>
-          <button onClick={() => go('links')}>Documentation &amp; Links</button>
-        </div>
-      </section>
-
-      <section className="wb-ov-block">
-        <h2>Engineering Domains</h2>
-        <div className="dv-lab-grid">
-          {domains.map((d) => (
-            <div key={d.id} className="dv-lab-card">
-              <div className="dv-lab-top">
-                <h3>{d.title}</h3>
-              </div>
-              <ul className="wb-domain-list">
-                {d.items.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-              <div className="dv-lab-foot">
-                <button className="pri" onClick={d.run}>{d.actionLabel} →</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="wb-ov-block">
-        <h2>Starter &amp; Saved Projects</h2>
-        <div className="dv-lab-grid">
-          {projects.slice(0, 4).map((p) => (
-            <div key={p.id} className="dv-lab-card">
-              <div className="dv-lab-top">
-                <h3>{p.name}</h3>
-                <span className="dv-tag open">Saved</span>
-              </div>
-              <p className="dim" style={{ fontSize: 13 }}>{p.bench.parts.length} parts · {p.bench.wires.length} wires</p>
-              <div className="dv-lab-foot">
-                <span>{new Date(p.updated).toLocaleDateString()}</span>
-                <button className="pri" onClick={() => { S.open(p); go('bench'); }}>Open in Bench</button>
-              </div>
-            </div>
-          ))}
-          {TEMPLATES.slice(0, 6).map((tpl) => (
-            <div key={tpl.id} className="dv-lab-card">
-              <div className="dv-lab-top">
-                <h3>{tpl.name}</h3>
-                <span className="dv-tag">Starter</span>
-              </div>
-              <p className="dim" style={{ fontSize: 13 }}>{tpl.problem}</p>
-              <div className="dv-lab-foot">
-                <span>{tpl.bench.parts.length} parts · {tpl.bench.wires.length} wires</span>
-                <button onClick={() => { S.load(tpl.id); go('bench'); }}>Load Project</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* All Existing Navigation Sections Grouped by Category */}
+      {OVERVIEW_DIRECTORY_GROUPS.map((group) => (
+        <section key={group.id} className="wb-ov-block">
+          <div style={{ marginBottom: 10 }}>
+            <h2 style={{ margin: '0 0 4px' }}>{group.title}</h2>
+            <small className="dim">{group.description}</small>
+          </div>
+          <div className="dv-lab-grid">
+            {group.items.map((item) => {
+              const meta = DASHBOARD_SECTIONS.find((s) => s.id === item.id);
+              const title = meta ? meta.label[lang] : item.id;
+              const stats = getSectionStats(item.id);
+              return (
+                <div
+                  key={item.id}
+                  className="dv-lab-card"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => S.goSection(item.id)}
+                >
+                  <div className="dv-lab-top">
+                    <h3>{item.icon} {title}</h3>
+                    <span className="mb-badge ok">{stats.badge}</span>
+                  </div>
+                  <p className="dim" style={{ fontSize: 13 }}>{item.description}</p>
+                  <p style={{ fontSize: 12.5, fontWeight: 500 }}>{stats.info}</p>
+                  {stats.pct !== undefined && (
+                    <div className="bar2" style={{ marginBottom: 8 }}>
+                      <b style={{ width: `${stats.pct}%` }} />
+                    </div>
+                  )}
+                  <div className="dv-lab-foot">
+                    <button
+                      type="button"
+                      className="pri"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        S.goSection(item.id);
+                      }}
+                    >
+                      View Details →
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

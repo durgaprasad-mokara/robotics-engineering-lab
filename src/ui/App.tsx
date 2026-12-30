@@ -5,12 +5,17 @@ import { boot, useApp, type View } from '@/state/store';
 import Bench from './Bench';
 import Course from './Course';
 import CoursesView from './CoursesView';
+import DataConverterView from './DataConverterView';
 import DeltaVApp from './deltav/DeltaVApp';
 import EmbeddedStudioView from './EmbeddedStudioView';
 import FloatingAI from './FloatingAI';
+import HexAnalyzerView from './HexAnalyzerView';
+import Interactive3DLabView from './Interactive3DLabView';
 import LearningView from './LearningView';
 import LinksView from './LinksView';
+import ModbusStudioView from './ModbusStudioView';
 import OverviewView from './OverviewView';
+import PlatformWorkspaceView from './PlatformWorkspaceView';
 import RoboticsView from './RoboticsView';
 import SettingsView from './SettingsView';
 import TopNavbar from './TopNavbar';
@@ -33,6 +38,11 @@ const ALL_VIEWS: View[] = [
   'settings',
   'robotics',
   'embedded',
+  'modbus',
+  'converter',
+  'hexanalyzer',
+  'workspace',
+  'lab3d',
 ];
 
 export default function App() {
@@ -60,7 +70,7 @@ export default function App() {
       <TopNavbar />
 
       <main className="wb-center">
-        {!up ? <p className="pad dim">Loading Robotics Engineering Lab…</p>
+        {!up ? <p className="pad dim">Loading ROBOTICS &amp; IoT LAB…</p>
           : view === 'overview' ? <OverviewView />
           : view === 'bench' ? <Bench />
           : view === 'components' ? <Components />
@@ -73,6 +83,11 @@ export default function App() {
           : view === 'deltav' ? <DeltaVApp />
           : view === 'robotics' ? <RoboticsView />
           : view === 'embedded' ? <EmbeddedStudioView />
+          : view === 'modbus' ? <ModbusStudioView />
+          : view === 'converter' ? <DataConverterView />
+          : view === 'hexanalyzer' ? <HexAnalyzerView />
+          : view === 'workspace' ? <PlatformWorkspaceView />
+          : view === 'lab3d' ? <Interactive3DLabView />
           : view === 'links' ? <LinksView />
           : view === 'settings' ? <SettingsView />
           : view === 'projects' ? <Projects />
