@@ -18,17 +18,55 @@ interface SearchResult {
 const PRIMARY_DESKTOP_IDS: DashboardSectionId[] = [
   'overview',
   'bench',
-  'robotics',
   'embedded',
   'modbus',
   'converter',
+  'robotics',
+  'videoacademy',
 ];
 
 const PRIMARY_TABLET_IDS: DashboardSectionId[] = [
   'overview',
   'bench',
-  'modbus',
-  'converter',
+  'videoacademy',
+];
+
+const SECTION_ICONS: Partial<Record<DashboardSectionId, string>> = {
+  overview: '🏠',
+  bench: '🔧',
+  embedded: '⚡',
+  modbus: '🔌',
+  converter: '🔄',
+  robotics: '🤖',
+  videoacademy: '🎓',
+  workspace: '📋',
+  lab3d: '🧊',
+  hexanalyzer: '🔍',
+  electrical: '⚡',
+  electronics: '💡',
+  components: '🧩',
+  esp32: '📡',
+  sensors: '🌡️',
+  water: '💧',
+  iot: '🌐',
+  comms: '📶',
+  plc: '🎛️',
+  circuits: '📐',
+  calculators: '🧮',
+  automotive: '🚗',
+  projects: '🚀',
+  courses: '📚',
+  learning: '📖',
+  links: '📄',
+  settings: '⚙️',
+};
+
+const MORE_CATEGORY_GROUPS: Array<{ title: string; ids: DashboardSectionId[] }> = [
+  { title: 'Engineering Tools', ids: ['workspace', 'lab3d', 'hexanalyzer', 'circuits', 'calculators'] },
+  { title: 'Electronics', ids: ['electrical', 'electronics', 'components', 'esp32'] },
+  { title: 'Industrial IoT', ids: ['sensors', 'water', 'iot', 'comms', 'plc', 'automotive'] },
+  { title: 'Resources', ids: ['projects', 'courses', 'learning', 'links'] },
+  { title: 'System', ids: ['settings'] },
 ];
 
 const shortLabel = (sec: DashboardSectionMeta, lang: Lang): string => {
@@ -37,16 +75,10 @@ const shortLabel = (sec: DashboardSectionMeta, lang: Lang): string => {
     if (sec.id === 'embedded') return 'Embedded';
     if (sec.id === 'modbus') return 'Modbus';
     if (sec.id === 'converter') return 'Converter';
+    if (sec.id === 'videoacademy') return 'Learning Academy';
   }
   return sec.label[lang];
 };
-
-const GROUP_LABELS: Array<{ title: string; ids: DashboardSectionId[] }> = [
-  { title: 'Workspace', ids: ['overview', 'workspace', 'bench', 'projects'] },
-  { title: 'Engineering & Labs', ids: ['lab3d', 'robotics', 'embedded', 'modbus', 'converter', 'hexanalyzer', 'electrical', 'electronics', 'components', 'esp32', 'sensors', 'water', 'iot', 'comms', 'automotive', 'plc', 'circuits', 'calculators'] },
-  { title: 'Learning & Reference', ids: ['courses', 'learning', 'videoacademy', 'links'] },
-  { title: 'System', ids: ['settings'] },
-];
 
 export default function TopNavbar() {
   const { view, activeSection, project, projects, dirty, lang, settings } = useApp();
@@ -56,7 +88,10 @@ export default function TopNavbar() {
   const [gq, setGq] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
+  const [forceCompact, setForceCompact] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const desktopMoreRef = useRef<HTMLDivElement>(null);
+  const tabletMoreRef = useRef<HTMLDivElement>(null);
 
   const visibleSections = useMemo(
     () =>
@@ -89,10 +124,36 @@ export default function TopNavbar() {
     setMobileOpen(false);
   };
 
+  // Automatically switch to compact mode if viewport width cannot fit full horizontal nav cleanly
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const checkFit = () => {
+      const w = window.innerWidth;
+      if (w < 1024) {
+        setForceCompact(false);
+        return;
+      }
+      const el = headerRef.current;
+      if (!el) return;
+      setForceCompact(w < 1180 || el.scrollWidth > el.clientWidth + 4);
+    };
+    checkFit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(checkFit) : null;
+    if (ro && headerRef.current) ro.observe(headerRef.current);
+    window.addEventListener('resize', checkFit);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', checkFit);
+    };
+  }, []);
+
   // Close More dropdown on outside click or Escape
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+      const target = e.target as Node;
+      const inDesktop = desktopMoreRef.current?.contains(target);
+      const inTablet = tabletMoreRef.current?.contains(target);
+      if (!inDesktop && !inTablet) setMoreOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -108,7 +169,7 @@ export default function TopNavbar() {
     };
   }, []);
 
-  // Prevent background scrolling when mobile menu is open
+  // Prevent background scrolling when mobile drawer is open
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
@@ -146,15 +207,18 @@ export default function TopNavbar() {
     return out;
   }, [gq, lang, S]);
 
-  const desktopPrimary = visibleSections.filter((s) => PRIMARY_DESKTOP_IDS.includes(s.id));
+  const byId = (ids: DashboardSectionId[]) =>
+    ids.map((id) => visibleSections.find((s) => s.id === id)).filter((s): s is DashboardSectionMeta => !!s);
+
+  const desktopPrimary = byId(PRIMARY_DESKTOP_IDS);
   const desktopMore = visibleSections.filter((s) => !PRIMARY_DESKTOP_IDS.includes(s.id));
-  const tabletPrimary = visibleSections.filter((s) => PRIMARY_TABLET_IDS.includes(s.id));
+  const tabletPrimary = byId(PRIMARY_TABLET_IDS);
   const tabletMore = visibleSections.filter((s) => !PRIMARY_TABLET_IDS.includes(s.id));
 
   return (
     <>
-      <header className="tnav">
-        {/* LEFT: Hamburger (mobile) + Logo + Title */}
+      <header ref={headerRef} className={`tnav${forceCompact ? ' tnav-compact' : ''}`}>
+        {/* LEFT: Hamburger (mobile/tablet) + Logo + Title */}
         <div className="tnav-left">
           <button
             type="button"
@@ -175,12 +239,11 @@ export default function TopNavbar() {
               <rect x="7" y="7" width="14" height="14" rx="2" fill="#ff7a3d" />
               <path d="M10 2v5M14 2v5M18 2v5M10 21v5M14 21v5M18 21v5M2 10h5M2 14h5M2 18h5M21 10h5M21 14h5M21 18h5" stroke="#5aa9ff" strokeWidth="1.8" />
             </svg>
-            <span className="tnav-brand-full">ROBOTICS &amp; IoT LAB</span>
-            <span className="tnav-brand-short">ROBOTICS &amp; IoT LAB</span>
+            <span className="tnav-brand-text">ROBOTICS &amp; IoT LAB</span>
           </a>
         </div>
 
-        {/* CENTER: Desktop Primary + More Dropdown */}
+        {/* CENTER: Desktop Primary + Categorized More Dropdown */}
         <nav className="tnav-links tnav-desktop" aria-label="Main navigation">
           {desktopPrimary.map((sec) => (
             <button
@@ -193,7 +256,7 @@ export default function TopNavbar() {
             </button>
           ))}
           {desktopMore.length > 0 && (
-            <div className="tnav-more" ref={moreRef}>
+            <div className="tnav-more" ref={desktopMoreRef}>
               <button
                 type="button"
                 className={desktopMore.some(isSecActive) ? 'active' : ''}
@@ -204,24 +267,33 @@ export default function TopNavbar() {
               </button>
               {moreOpen && (
                 <div className="tnav-dd" role="menu">
-                  {desktopMore.map((sec) => (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      role="menuitem"
-                      aria-current={isSecActive(sec) ? 'page' : undefined}
-                      onClick={() => navigateTo(sec.id)}
-                    >
-                      {shortLabel(sec, lang)}
-                    </button>
-                  ))}
+                  {MORE_CATEGORY_GROUPS.map((grp) => {
+                    const items = desktopMore.filter((s) => grp.ids.includes(s.id));
+                    if (!items.length) return null;
+                    return (
+                      <div key={grp.title} className="tnav-dd-group">
+                        <div className="tnav-dd-heading">{grp.title}</div>
+                        {items.map((sec) => (
+                          <button
+                            key={sec.id}
+                            type="button"
+                            role="menuitem"
+                            aria-current={isSecActive(sec) ? 'page' : undefined}
+                            onClick={() => navigateTo(sec.id)}
+                          >
+                            <span>{SECTION_ICONS[sec.id] ?? '•'}</span> {shortLabel(sec, lang)}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
         </nav>
 
-        {/* CENTER: Tablet Primary + More Dropdown */}
+        {/* CENTER: Tablet Compact Primary + More Dropdown */}
         <nav className="tnav-links tnav-tablet" aria-label="Tablet navigation">
           {tabletPrimary.map((sec) => (
             <button
@@ -234,7 +306,7 @@ export default function TopNavbar() {
             </button>
           ))}
           {tabletMore.length > 0 && (
-            <div className="tnav-more">
+            <div className="tnav-more" ref={tabletMoreRef}>
               <button
                 type="button"
                 className={tabletMore.some(isSecActive) ? 'active' : ''}
@@ -245,17 +317,26 @@ export default function TopNavbar() {
               </button>
               {moreOpen && (
                 <div className="tnav-dd" role="menu">
-                  {tabletMore.map((sec) => (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      role="menuitem"
-                      aria-current={isSecActive(sec) ? 'page' : undefined}
-                      onClick={() => navigateTo(sec.id)}
-                    >
-                      {shortLabel(sec, lang)}
-                    </button>
-                  ))}
+                  {MORE_CATEGORY_GROUPS.map((grp) => {
+                    const items = tabletMore.filter((s) => grp.ids.includes(s.id));
+                    if (!items.length) return null;
+                    return (
+                      <details key={grp.title} open>
+                        <summary className="tnav-dd-heading" style={{ cursor: 'pointer' }}>{grp.title}</summary>
+                        {items.map((sec) => (
+                          <button
+                            key={sec.id}
+                            type="button"
+                            role="menuitem"
+                            aria-current={isSecActive(sec) ? 'page' : undefined}
+                            onClick={() => navigateTo(sec.id)}
+                          >
+                            <span>{SECTION_ICONS[sec.id] ?? '•'}</span> {shortLabel(sec, lang)}
+                          </button>
+                        ))}
+                      </details>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -264,7 +345,7 @@ export default function TopNavbar() {
 
         {/* RIGHT: Search, Project Switcher, Language, Settings, Save */}
         <div className="tnav-right">
-          <div className="wb-gsearch">
+          <div className="wb-gsearch tnav-gsearch">
             <input
               type="search"
               aria-label="Global search"
@@ -339,53 +420,87 @@ export default function TopNavbar() {
         </div>
       </header>
 
-      {/* MOBILE FULL-HEIGHT NAVIGATION OVERLAY */}
+      {/* MOBILE & COMPACT NAVIGATION DRAWER */}
       {mobileOpen && (
-        <div className="tnav-overlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
-          <div className="tnav-overlay-head">
-            <strong>ROBOTICS &amp; IoT LAB</strong>
-            <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">✕</button>
-          </div>
-          <div className="tnav-overlay-body">
-            <div className="tnav-mobile-search">
-              <input
-                type="search"
-                aria-label="Search parts, projects, topics"
-                placeholder="Search parts, projects, topics…"
-                value={gq}
-                onChange={(e) => setGq(e.target.value)}
-              />
-              {searchResults.length > 0 && (
-                <div className="tnav-mobile-results">
-                  {searchResults.map((r) => (
-                    <button key={r.key} type="button" onClick={r.run}>
-                      <span>{r.label}</span>
-                      <small>{r.kind}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
+        <div
+          className="tnav-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileOpen(false);
+          }}
+        >
+          <div className="tnav-overlay" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+            <div className="tnav-overlay-head">
+              <strong>ROBOTICS &amp; IoT LAB</strong>
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">✕</button>
             </div>
+            <div className="tnav-overlay-body">
+              <div className="tnav-mobile-search">
+                <input
+                  type="search"
+                  aria-label="Search parts, projects, topics"
+                  placeholder="Search parts, projects, topics…"
+                  value={gq}
+                  onChange={(e) => setGq(e.target.value)}
+                />
+                {searchResults.length > 0 && (
+                  <div className="tnav-mobile-results">
+                    {searchResults.map((r) => (
+                      <button key={r.key} type="button" onClick={r.run}>
+                        <span>{r.label}</span>
+                        <small>{r.kind}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-            {GROUP_LABELS.map((grp) => {
-              const items = visibleSections.filter((s) => grp.ids.includes(s.id));
-              if (!items.length) return null;
-              return (
-                <div key={grp.title} className="tnav-group">
-                  <div className="tnav-group-title">{grp.title}</div>
-                  {items.map((sec) => (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      aria-current={isSecActive(sec) ? 'page' : undefined}
-                      onClick={() => navigateTo(sec.id)}
-                    >
-                      {shortLabel(sec, lang)}
-                    </button>
-                  ))}
-                </div>
-              );
-            })}
+              <div className="tnav-group">
+                <div className="tnav-group-title">Main Navigation</div>
+                {desktopPrimary.map((sec) => (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    aria-current={isSecActive(sec) ? 'page' : undefined}
+                    onClick={() => navigateTo(sec.id)}
+                  >
+                    <span>{SECTION_ICONS[sec.id] ?? '•'}</span> {shortLabel(sec, lang)}
+                  </button>
+                ))}
+              </div>
+
+              {MORE_CATEGORY_GROUPS.map((grp) => {
+                const items = desktopMore.filter((s) => grp.ids.includes(s.id));
+                if (!items.length) return null;
+                return (
+                  <details key={grp.title} className="tnav-group" open={grp.title === 'Engineering Tools'}>
+                    <summary className="tnav-group-title" style={{ cursor: 'pointer' }}>{grp.title} ({items.length})</summary>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+                      {items.map((sec) => (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          aria-current={isSecActive(sec) ? 'page' : undefined}
+                          onClick={() => navigateTo(sec.id)}
+                        >
+                          <span>{SECTION_ICONS[sec.id] ?? '•'}</span> {shortLabel(sec, lang)}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
+                );
+              })}
+
+              <div className="tnav-group">
+                <div className="tnav-group-title">Language</div>
+                <select
+                  aria-label="Mobile language"
+                  value={lang}
+                  onChange={(e) => S.set({ lang: e.target.value as Lang })}
+                >
+                  {LANGS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              </div>
+            </div>
           </div>
         </div>
       )}

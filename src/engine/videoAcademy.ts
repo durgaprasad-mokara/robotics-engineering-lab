@@ -74,10 +74,10 @@ export const SEED_ACADEMY_VIDEOS: AcademyVideoRecord[] = [
   // ELECTRONICS VIDEO RESOURCES
   {
     video_id: 'seed-elec-01',
-    title: 'IIT Madras – Fundamentals of Electronics (Full Playlist)',
+    title: 'Beginner Electronics (CodeNMore Playlist)',
     youtube_url: 'https://youtube.com/playlist?list=PLah6faXAgguOeMUIxS22ZU4w5nDvCl5gs',
     playlist_id: 'PLah6faXAgguOeMUIxS22ZU4w5nDvCl5gs',
-    channel_name: 'NPTEL / IIT Madras',
+    channel_name: 'CodeNMore',
     channel_url: 'https://youtube.com/playlist?list=PLah6faXAgguOeMUIxS22ZU4w5nDvCl5gs',
     course_id: 'az-c2',
     category: 'Electronics Engineering',
@@ -88,9 +88,9 @@ export const SEED_ACADEMY_VIDEOS: AcademyVideoRecord[] = [
     verification_status: 'verified',
     last_verified_at: '2027-01-01',
     captions_available: true,
-    description: 'University-level lectures covering semiconductor fundamentals, diodes, BJTs, amplifiers, and circuit analysis.',
-    learning_objectives: ['Understand PN junctions and diodes', 'Analyze BJT and op-amp circuits'],
-    source_type: 'NPTEL',
+    description: 'English electronics playlist covering fundamentals, passive components, diodes, and basic circuits.',
+    learning_objectives: ['Understand PN junctions and diodes', 'Analyze basic electronic circuits'],
+    source_type: 'Engineering educator',
     resource_kind: 'playlist',
   },
   {

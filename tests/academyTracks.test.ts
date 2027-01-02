@@ -12,6 +12,7 @@ import {
   ROBOTICS_ACADEMY_LEVELS,
   ROBOTICS_PRACTICAL_PROJECTS,
 } from '../src/engine/academyCurricula';
+import { TELUGU_ELECTRONICS_VIDEOS, TELUGU_ROBOTICS_VIDEOS } from '../src/engine/teluguAcademyVideos';
 import {
   applyWatchProgress,
   type CategoryVideoProgress,
@@ -103,5 +104,14 @@ describe('Robotics & IoT Lab Engineering Academy Tracks', () => {
     expect(ROBOTICS_ACADEMY_LEVELS).toHaveLength(16);
     expect(ELECTRONICS_PRACTICAL_PROJECTS).toHaveLength(22);
     expect(ROBOTICS_PRACTICAL_PROJECTS).toHaveLength(20);
+  });
+
+  it('provides unique verified spoken-Telugu Electronics and Robotics video libraries', () => {
+    expect(TELUGU_ELECTRONICS_VIDEOS.length).toBeGreaterThanOrEqual(45);
+    expect(TELUGU_ROBOTICS_VIDEOS.length).toBeGreaterThanOrEqual(3);
+    const allTe = [...TELUGU_ELECTRONICS_VIDEOS, ...TELUGU_ROBOTICS_VIDEOS];
+    const ids = new Set(allTe.map((v) => v.youtube_video_id));
+    expect(ids.size).toBe(allTe.length);
+    expect(allTe.every((v) => v.language === 'te' && v.verification_status === 'verified')).toBe(true);
   });
 });

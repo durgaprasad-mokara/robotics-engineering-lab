@@ -8,6 +8,11 @@ import {
 } from '@/engine/academyCurricula';
 import { ROBOTICS_HUB_VIDEOS } from '@/engine/roboticsHub';
 import {
+  TELUGU_DISCOVERY_RESOURCES,
+  TELUGU_ELECTRONICS_VIDEOS,
+  TELUGU_ROBOTICS_VIDEOS,
+} from '@/engine/teluguAcademyVideos';
+import {
   applyWatchProgress,
   getAcademyEmbedUrl,
   getNextPlayableVideo,
@@ -31,6 +36,7 @@ export default function VideoAcademyView() {
   const S = useApp.getState();
 
   const [category, setCategory] = useState<AcademyVideoCategory>('electronics');
+  const [teluguOnly, setTeluguOnly] = useState(true);
   const [autoNext, setAutoNext] = useState(true);
   const [autoPlayNow, setAutoPlayNow] = useState(false);
   const [courseFinished, setCourseFinished] = useState(false);
@@ -63,13 +69,22 @@ export default function VideoAcademyView() {
   });
 
   const allDb = useMemo(() => loadAcademyVideoDatabase(), []);
-  const { electronics, robotics } = useMemo(
+  const { electronics: enElec, robotics: enRob } = useMemo(
     () => partitionAcademyVideos(allDb, ROBOTICS_HUB_VIDEOS),
     [allDb],
   );
 
-  // Strictly separated category lists (never mixed)
-  const categoryList: AcademyVideoRecord[] = category === 'electronics' ? electronics : robotics;
+  // Strict Telugu vs All Verified Libraries (never mixing Electronics & Robotics)
+  const electronicsAll = useMemo(
+    () => (teluguOnly ? TELUGU_ELECTRONICS_VIDEOS : [...TELUGU_ELECTRONICS_VIDEOS, ...enElec]),
+    [teluguOnly, enElec],
+  );
+  const roboticsAll = useMemo(
+    () => (teluguOnly ? TELUGU_ROBOTICS_VIDEOS : [...TELUGU_ROBOTICS_VIDEOS, ...enRob]),
+    [teluguOnly, enRob],
+  );
+
+  const categoryList: AcademyVideoRecord[] = category === 'electronics' ? electronicsAll : roboticsAll;
   const catProgress = progressMap[category];
   const playableList = useMemo(() => categoryList.filter((v) => !!getAcademyEmbedUrl(v)), [categoryList]);
   const referenceList = useMemo(() => categoryList.filter((v) => !getAcademyEmbedUrl(v)), [categoryList]);
@@ -175,8 +190,8 @@ export default function VideoAcademyView() {
     }
   };
 
-  const elecPlayable = electronics.filter((v) => !!getAcademyEmbedUrl(v));
-  const robPlayable = robotics.filter((v) => !!getAcademyEmbedUrl(v));
+  const elecPlayable = electronicsAll.filter((v) => !!getAcademyEmbedUrl(v));
+  const robPlayable = roboticsAll.filter((v) => !!getAcademyEmbedUrl(v));
   const elecDoneCount = elecPlayable.filter((v) => progressMap.electronics.completedIds[v.video_id]).length;
   const robDoneCount = robPlayable.filter((v) => progressMap.robotics.completedIds[v.video_id]).length;
 
@@ -189,23 +204,43 @@ export default function VideoAcademyView() {
   const activeTopicIdx = topicIdxByCat[category];
   const activeTopicTitle = activeLevel.topics[activeTopicIdx] ?? activeLevel.topics[0]!;
   const activeTopicKey = `${activeLevel.id}:${activeTopicIdx}`;
-  const linkedVideos = activeLevel.linkedVideoIds
-    .map((id) => categoryList.find((v) => v.video_id === id))
-    .filter((v): v is AcademyVideoRecord => !!v);
+
+  // Videos for the active level: match by module_id for Telugu videos, or linkedVideoIds when All Languages
+  const levelVideos = useMemo(() => {
+    const byMod = categoryList.filter((v) => v.module_id === activeLevel.id);
+    if (teluguOnly) return byMod;
+    const byLink = activeLevel.linkedVideoIds
+      .map((id) => categoryList.find((v) => v.video_id === id))
+      .filter((v): v is AcademyVideoRecord => !!v);
+    const seen = new Set(byMod.map((v) => v.video_id));
+    return [...byMod, ...byLink.filter((v) => !seen.has(v.video_id))];
+  }, [categoryList, activeLevel, teluguOnly]);
 
   const activeElecProj = ELECTRONICS_PRACTICAL_PROJECTS[projIdxByCat.electronics] ?? ELECTRONICS_PRACTICAL_PROJECTS[0]!;
   const activeRobProj = ROBOTICS_PRACTICAL_PROJECTS[projIdxByCat.robotics] ?? ROBOTICS_PRACTICAL_PROJECTS[0]!;
+  const teluguDiscovery = TELUGU_DISCOVERY_RESOURCES.filter((d) => d.academy === category);
 
   return (
     <div className="page" lang={lang}>
       <header className="ph">
         <div>
-          <h1>Learning Academy</h1>
+          <h1>Learning Academy {teluguOnly ? '— తెలుగు (Spoken Telugu)' : '— All Verified Languages'}</h1>
           <p className="dim">
-            Complete 16-Level Electronics Academy (22 Projects) &amp; 16-Level Robotics Academy (20 Projects) with built-in continuous YouTube playback.
+            {teluguOnly
+              ? 'Verified spoken-Telugu Electronics & Robotics video lessons with 16-level curricula and built-in continuous YouTube playback.'
+              : 'Combined view including verified Telugu, English NPTEL, and ROS 2 video lessons.'}
           </p>
         </div>
         <div className="qs">
+          <button
+            className={teluguOnly ? 'pri' : ''}
+            onClick={() => {
+              setTeluguOnly(!teluguOnly);
+              setCourseFinished(false);
+            }}
+          >
+            {teluguOnly ? '✓ Spoken Telugu Only (తెలుగు)' : 'Show Spoken Telugu Only'}
+          </button>
           <button onClick={() => S.go('courses')}>A–Z Text Courses →</button>
         </div>
       </header>
@@ -220,15 +255,17 @@ export default function VideoAcademyView() {
           <div className="dv-lab-top">
             <h2 style={{ margin: 0, fontSize: 18 }}>⚡ Electronics Videos</h2>
             <span className={`dv-tag ${category === 'electronics' ? 'open' : ''}`}>
-              16 Levels · {elecDoneCount}/{elecPlayable.length} Videos
+              16 Levels · {elecDoneCount}/{elecPlayable.length} Verified
             </span>
           </div>
           <p className="dim" style={{ fontSize: 13, margin: '8px 0 10px' }}>
-            Complete 16-Level Electronics Academy: Fundamentals, Components, Semiconductors, Analog, Digital, Power, ESP32, Embedded, Protocols, Sensors, PCB, IoT, Industrial &amp; 22 Practical Projects.
+            {teluguOnly
+              ? `${TELUGU_ELECTRONICS_VIDEOS.length} verified spoken-Telugu lessons across Fundamentals, Components, Semiconductors, Analog, Digital, Arduino & 22 Practical Projects.`
+              : 'Complete 16-Level Electronics Academy & 22 Practical Projects.'}
           </p>
           <div className="dv-lab-foot">
             <button className={category === 'electronics' ? 'pri' : ''}>
-              {category === 'electronics' ? 'Viewing Electronics Academy' : 'Open Electronics Academy'}
+              {category === 'electronics' ? 'Viewing Electronics Videos' : 'Open Electronics Videos'}
             </button>
           </div>
         </div>
@@ -241,15 +278,17 @@ export default function VideoAcademyView() {
           <div className="dv-lab-top">
             <h2 style={{ margin: 0, fontSize: 18 }}>🤖 Robotics Videos</h2>
             <span className={`dv-tag ${category === 'robotics' ? 'open' : ''}`}>
-              16 Levels · {robDoneCount}/{robPlayable.length} Videos
+              16 Levels · {robDoneCount}/{robPlayable.length} Verified
             </span>
           </div>
           <p className="dim" style={{ fontSize: 13, margin: '8px 0 10px' }}>
-            Complete 16-Level Robotics Academy: Fundamentals, Mechanical, Electronics, Sensors, MCUs, Programming, Mobile, Arms, Kinematics, Control, Vision, ROS 2, Gazebo/SLAM, Industrial, Physical AI &amp; 20 Practical Projects.
+            {teluguOnly
+              ? `${TELUGU_ROBOTICS_VIDEOS.length} verified spoken-Telugu Robotics builds (Obstacle Avoiding, ESP32 Mecanum ESP-NOW, Rope Climbing IoT Robot) + 16-level roadmap.`
+              : 'Complete 16-Level Robotics Academy & 20 Practical Projects.'}
           </p>
           <div className="dv-lab-foot">
             <button className={category === 'robotics' ? 'pri' : ''}>
-              {category === 'robotics' ? 'Viewing Robotics Academy' : 'Open Robotics Academy'}
+              {category === 'robotics' ? 'Viewing Robotics Videos' : 'Open Robotics Videos'}
             </button>
           </div>
         </div>
@@ -292,7 +331,9 @@ export default function VideoAcademyView() {
 
               <div style={{ marginTop: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <span className="dv-tag open">{activeVideo.category}</span>
+                  <span className="dv-tag open">
+                    {activeVideo.language === 'te' ? 'తెలుగు (Telugu)' : 'English'} · {activeVideo.category}
+                  </span>
                   <span className="dim" style={{ fontSize: 12 }}>
                     {isCompleted ? '✓ Completed (≥90%)' : `Watched: ${activePct}%`} · {activeVideo.channel_name}
                   </span>
@@ -331,7 +372,9 @@ export default function VideoAcademyView() {
             <h2 style={{ margin: 0, fontSize: 16 }}>
               {category === 'electronics' ? 'Electronics Videos' : 'Robotics Videos'} ({playableList.length})
             </h2>
-            <span className="dim" style={{ fontSize: 12 }}>Continuous Playlist</span>
+            <span className="dim" style={{ fontSize: 12 }}>
+              {teluguOnly ? 'Spoken Telugu Queue' : 'Continuous Playlist'}
+            </span>
           </div>
 
           <div style={{ display: 'grid', gap: 10, maxHeight: 620, overflowY: 'auto', paddingRight: 4 }}>
@@ -360,7 +403,7 @@ export default function VideoAcademyView() {
                     )}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 11 }}>
-                        <span className="dim">{String(idx + 1).padStart(2, '0')} · {v.category}</span>
+                        <span className="dim">{String(idx + 1).padStart(2, '0')} · {v.channel_name}</span>
                         <span style={{ color: done ? '#4ade80' : isActive ? '#60a5fa' : 'var(--dim)', fontWeight: 600 }}>
                           {done ? '✓ Completed' : isActive ? '▶ Playing' : pct > 0 ? `${pct}%` : 'Pending'}
                         </span>
@@ -388,7 +431,7 @@ export default function VideoAcademyView() {
         </section>
       </div>
 
-      {/* 16-Level Curriculum Explorer & Practical Projects (Strictly Separated per Academy) */}
+      {/* 16-Level Curriculum Explorer & Practical Projects */}
       <section className="dv-lab-card" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           <div>
@@ -396,30 +439,32 @@ export default function VideoAcademyView() {
               {category === 'electronics' ? 'Electronics Academy' : 'Robotics Academy'} — 16-Level Curriculum
             </h2>
             <p className="dim" style={{ margin: '2px 0 0', fontSize: 12 }}>
-              Academy → Level {activeLevel.levelNumber}: {activeLevel.title} → {activeLevel.topics.length} Topics
+              Level {activeLevel.levelNumber}: {activeLevel.title} · {activeLevel.topics.length} Topics ·{' '}
+              {levelVideos.length} Verified {teluguOnly ? 'Telugu ' : ''}Video(s)
             </p>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-          {levels.map((lv) => (
-            <button
-              key={lv.id}
-              className={lv.levelNumber === activeLevelNum ? 'pri' : ''}
-              style={{ fontSize: 12, padding: '5px 10px' }}
-              onClick={() => {
-                setLevelByCat((s) => ({ ...s, [category]: lv.levelNumber }));
-                setTopicIdxByCat((s) => ({ ...s, [category]: 0 }));
-              }}
-            >
-              L{lv.levelNumber}: {lv.title}
-            </button>
-          ))}
+          {levels.map((lv) => {
+            const lvVideos = categoryList.filter((v) => v.module_id === lv.id);
+            return (
+              <button
+                key={lv.id}
+                className={lv.levelNumber === activeLevelNum ? 'pri' : ''}
+                style={{ fontSize: 12, padding: '5px 10px' }}
+                onClick={() => {
+                  setLevelByCat((s) => ({ ...s, [category]: lv.levelNumber }));
+                  setTopicIdxByCat((s) => ({ ...s, [category]: 0 }));
+                }}
+              >
+                L{lv.levelNumber}: {lv.title} ({lvVideos.length})
+              </button>
+            );
+          })}
         </div>
 
-        {activeLevel.note && (
-          <div className="note" style={{ marginBottom: 12 }}>{activeLevel.note}</div>
-        )}
+        {activeLevel.note && <div className="note" style={{ marginBottom: 12 }}>{activeLevel.note}</div>}
 
         {activeLevel.isProjectLibrary ? (
           category === 'electronics' ? (
@@ -542,15 +587,15 @@ export default function VideoAcademyView() {
               </header>
 
               <div className="rob-card">
-                <b>Linked Video Resources for Level {activeLevel.levelNumber}</b>
-                {linkedVideos.length > 0 ? (
+                <b>Verified {teluguOnly ? 'Spoken Telugu ' : ''}Videos for Level {activeLevel.levelNumber}</b>
+                {levelVideos.length > 0 ? (
                   <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
-                    {linkedVideos.map((lv) => {
+                    {levelVideos.map((lv) => {
                       const canEmbed = !!getAcademyEmbedUrl(lv);
                       return (
                         <div key={lv.video_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: 8, borderRadius: 6, background: '#070d18', border: '1px solid var(--ln)' }}>
                           <span>
-                            <b>{lv.title}</b> <small className="dim">({lv.channel_name} · {lv.verification_status === 'discovery' ? 'YouTube Search' : 'Verified'})</small>
+                            <b>{lv.title}</b> <small className="dim">({lv.channel_name})</small>
                           </span>
                           {canEmbed ? (
                             <button className="pri" onClick={() => selectVideo(lv.video_id, true)}>▶ Play in Academy Player</button>
@@ -563,7 +608,7 @@ export default function VideoAcademyView() {
                   </div>
                 ) : (
                   <p className="dim" style={{ margin: '8px 0 0', fontSize: 13 }}>
-                    <span className="dv-tag">Pending Video Sourcing</span> — No fabricated links are shown. Verified lectures for this module will be attached once validated.
+                    <span className="dv-tag">Telugu Video Pending</span> — No verified spoken-Telugu video is attached to this level yet. English/Hindi videos are excluded in Spoken Telugu mode.
                   </p>
                 )}
               </div>
@@ -582,11 +627,31 @@ export default function VideoAcademyView() {
         )}
       </section>
 
-      {/* Separate Reference Channels, Portals & Discovery Links */}
-      {referenceList.length > 0 && (
+      {/* Telugu Channels & Discovery Search Queries */}
+      <section style={{ marginBottom: 18 }}>
+        <h2 style={{ fontSize: 16, marginBottom: 10 }}>
+          {category === 'electronics' ? 'Electronics' : 'Robotics'} — Telugu Channels &amp; Discovery Searches
+        </h2>
+        <div className="dv-lab-grid">
+          {teluguDiscovery.map((r) => (
+            <div key={r.id} className="dv-lab-card">
+              <div className="dv-lab-top">
+                <span className="dv-tag">{r.kind}</span>
+                <span className="dv-tag">Telugu</span>
+              </div>
+              <h3 style={{ margin: '8px 0 8px', fontSize: 14 }}>{r.title}</h3>
+              <div className="dv-lab-foot">
+                <a className="btn" href={r.url} target="_blank" rel="noopener noreferrer">Open ↗</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {!teluguOnly && referenceList.length > 0 && (
         <section>
           <h2 style={{ fontSize: 16, marginBottom: 10 }}>
-            {category === 'electronics' ? 'Electronics' : 'Robotics'} — Official Channels, University Portals &amp; Discovery Searches
+            Additional Reference Channels &amp; University Portals
           </h2>
           <div className="dv-lab-grid">
             {referenceList.map((r) => (
