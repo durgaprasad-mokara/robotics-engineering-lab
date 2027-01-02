@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AZ_COURSES } from '@/engine/coursesAZ';
+import { ALL_ACADEMY_COURSES } from '@/engine/academyTracks';
 import { tr } from '@/engine/i18n';
 import { type Lang, LANGS } from '@/engine/lessons';
 import { PARTS } from '@/engine/parts';
@@ -44,7 +44,7 @@ const shortLabel = (sec: DashboardSectionMeta, lang: Lang): string => {
 const GROUP_LABELS: Array<{ title: string; ids: DashboardSectionId[] }> = [
   { title: 'Workspace', ids: ['overview', 'workspace', 'bench', 'projects'] },
   { title: 'Engineering & Labs', ids: ['lab3d', 'robotics', 'embedded', 'modbus', 'converter', 'hexanalyzer', 'electrical', 'electronics', 'components', 'esp32', 'sensors', 'water', 'iot', 'comms', 'automotive', 'plc', 'circuits', 'calculators'] },
-  { title: 'Learning & Reference', ids: ['courses', 'learning', 'links'] },
+  { title: 'Learning & Reference', ids: ['courses', 'learning', 'videoacademy', 'links'] },
   { title: 'System', ids: ['settings'] },
 ];
 
@@ -131,7 +131,7 @@ export default function TopNavbar() {
       }
       if (out.length >= 10) break;
     }
-    for (const c of AZ_COURSES) {
+    for (const c of ALL_ACADEMY_COURSES) {
       for (const m of c.modules) {
         for (const tp of m.topics) {
           if (tp.title[lang].toLowerCase().includes(q) || tp.title.en.toLowerCase().includes(q)) {

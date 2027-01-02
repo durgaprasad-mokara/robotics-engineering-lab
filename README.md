@@ -1,4 +1,4 @@
-# ROBOTICS & IoT LAB (EngineeringVerse AI)
+# ROBOTICS & IoT LAB 
 
 An integrated Robotics, Industrial IoT, Embedded Systems, Electronics, and Automation engineering platform built with Next.js, React, TypeScript, Three.js (`@react-three/fiber`), and Vitest.
 

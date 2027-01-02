@@ -19,6 +19,7 @@ import PlatformWorkspaceView from './PlatformWorkspaceView';
 import RoboticsView from './RoboticsView';
 import SettingsView from './SettingsView';
 import TopNavbar from './TopNavbar';
+import VideoAcademyView from './VideoAcademyView';
 import { Academy, Blueprint, Calculators, Circuits, Components, Projects } from './Views';
 
 const ALL_VIEWS: View[] = [
@@ -31,6 +32,7 @@ const ALL_VIEWS: View[] = [
   'course',
   'courses',
   'learning',
+  'videoacademy',
   'deltav',
   'links',
   'projects',
@@ -80,6 +82,7 @@ export default function App() {
           : view === 'course' ? <Course />
           : view === 'courses' ? <CoursesView />
           : view === 'learning' ? <LearningView />
+          : view === 'videoacademy' ? <VideoAcademyView />
           : view === 'deltav' ? <DeltaVApp />
           : view === 'robotics' ? <RoboticsView />
           : view === 'embedded' ? <EmbeddedStudioView />

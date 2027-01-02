@@ -12,8 +12,9 @@ import {
   type RoboticsLevel,
 } from '@/engine/roboticsCurriculum';
 import { useApp } from '@/state/store';
+import { RoboticsLearningHubPanel, RoboticsLearningVideosPanel } from './RoboticsHubPanel';
 
-type SubTab = 'home' | 'lessons' | 'lab' | 'projects' | 'companies' | 'progress';
+type SubTab = 'home' | 'hub' | 'videos' | 'lessons' | 'lab' | 'projects' | 'companies' | 'progress';
 
 function RoboticsDiagram({ kind, caption }: { kind: RoboticsDiagramKind; caption: string }) {
   return (
@@ -298,6 +299,8 @@ export default function RoboticsView() {
         <div className="qs">
           {([
             ['home', 'Robotics Home'],
+            ['hub', 'Learning Hub (15)'],
+            ['videos', 'Robotics Videos'],
             ['lessons', `Modules & Lessons (${ROBOTICS_MODULES.length})`],
             ['lab', 'Robotics Lab'],
             ['projects', `Projects (${ROBOTICS_PROJECTS.length})`],
@@ -491,6 +494,10 @@ export default function RoboticsView() {
           </div>
         </div>
       )}
+
+      {sub === 'hub' && <RoboticsLearningHubPanel onOpenVideos={() => setSub('videos')} />}
+
+      {sub === 'videos' && <RoboticsLearningVideosPanel />}
 
       {sub === 'progress' && (
         <div className="dv-lab-grid">

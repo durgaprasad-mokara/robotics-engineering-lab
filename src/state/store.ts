@@ -13,7 +13,7 @@ import { World } from '@/engine/world';
 import type { Msg } from '@/platform/ai';
 import { draft, openStore, type Store } from '@/platform/storage';
 
-export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
+export type View = 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'academy' | 'course' | 'courses' | 'learning' | 'videoacademy' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
 export interface AppSettings {
   showAcademy: boolean;
   showCourse30: boolean;

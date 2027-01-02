@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AZ_COURSES, type LearningLevel } from '@/engine/coursesAZ';
+import { ALL_ACADEMY_COURSES, loadBookmarkedVideos, loadVerifiedVideos, type YouTubeVideoResource } from '@/engine/academyTracks';
+import { type LearningLevel } from '@/engine/coursesAZ';
 import { tr } from '@/engine/i18n';
 import type { Lang } from '@/engine/lessons';
 import { useApp } from '@/state/store';
@@ -79,17 +80,20 @@ export default function LearningView() {
 
   const [savedTopics, setSavedTopics] = useState<Record<string, boolean>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [bookmarkedVideos, setBookmarkedVideos] = useState<YouTubeVideoResource[]>([]);
 
   useEffect(() => {
     try {
       setSavedTopics(JSON.parse(localStorage.getItem('ev_saved_topics') || '{}'));
       setNotes(JSON.parse(localStorage.getItem('ev_topic_notes') || '{}'));
+      const bm = loadBookmarkedVideos();
+      setBookmarkedVideos(loadVerifiedVideos().filter((v) => bm[v.id]));
     } catch { /* ignore */ }
   }, []);
 
   const coursesDone = progress.coursesDone ?? {};
   const coursesQuiz = progress.coursesQuiz ?? {};
-  const allTopics = AZ_COURSES.flatMap((c) => c.modules.flatMap((m) => m.topics));
+  const allTopics = ALL_ACADEMY_COURSES.flatMap((c) => c.modules.flatMap((m) => m.topics));
   const completedCount = allTopics.filter((tp) => coursesDone[tp.id]).length;
   const quizScores = Object.values(coursesQuiz);
   const avgQuiz = quizScores.length ? Math.round(quizScores.reduce((s, n) => s + n, 0) / quizScores.length) : 0;
@@ -169,10 +173,25 @@ export default function LearningView() {
         </section>
       )}
 
+      {bookmarkedVideos.length > 0 && (
+        <section style={{ marginBottom: 24 }}>
+          <h2>Bookmarked YouTube Lessons</h2>
+          <div className="dv-lab-grid">
+            {bookmarkedVideos.map((v) => (
+              <div key={v.id} className="dv-lab-card">
+                <b>{v.title}</b>
+                <p className="dim" style={{ fontSize: 12 }}>{v.channel} · {v.duration}</p>
+                <button onClick={() => openTopicInCourses(v.topicId)}>{L.cont} →</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
         <h2>{L.courseProgress}</h2>
         <div className="dv-lab-grid">
-          {AZ_COURSES.map((c) => {
+          {ALL_ACADEMY_COURSES.map((c) => {
             const cTopics = c.modules.flatMap((m) => m.topics);
             const cDone = cTopics.filter((tp) => coursesDone[tp.id]).length;
             const pct = Math.round((cDone / cTopics.length) * 100);

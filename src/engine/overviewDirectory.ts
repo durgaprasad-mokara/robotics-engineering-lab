@@ -29,8 +29,9 @@ export const OVERVIEW_DIRECTORY_GROUPS: OverviewCategoryGroup[] = [
     title: 'Learning & Education',
     description: 'Structured engineering courses, robotics & embedded curricula, industrial protocols, and assessments.',
     items: [
-      { id: 'courses', icon: '🎓', description: '12 complete A–Z engineering courses (213 topics) in English, Telugu, and Hindi.' },
+      { id: 'courses', icon: '🎓', description: '14 complete A–Z engineering courses (253 topics) in English, Telugu, and Hindi.' },
       { id: 'learning', icon: '📖', description: 'Interactive learning modules, study notes, quizzes, and progress tracking.' },
+      { id: 'videoacademy', icon: '🎬', description: 'Curated YouTube lectures, playlists, NPTEL courses, and official vendor channels.' },
       { id: 'robotics', icon: '🤖', description: 'Robotics Engineering curriculum: kinematics, actuators, sensors, and control.' },
       { id: 'embedded', icon: '⚡', description: 'Embedded Systems Studio with Monaco IDE, code validator, and Web Serial flashing.' },
       { id: 'iot', icon: '🌐', description: 'IoT & Industrial IoT protocols, telemetry architectures, and cloud/edge gateways.' },

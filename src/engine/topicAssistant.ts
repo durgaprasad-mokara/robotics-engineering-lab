@@ -1,4 +1,4 @@
-import { AZ_COURSES } from './coursesAZ';
+import { ALL_ACADEMY_COURSES } from './academyTracks';
 import type { TopicContent20 } from './coursesAZ_samples';
 import type { Lang } from './lessons';
 import { PART } from './parts';
@@ -147,6 +147,7 @@ export type DashboardSectionId =
   | 'projects'
   | 'courses'
   | 'learning'
+  | 'videoacademy'
   | 'links'
   | 'deltav'
   | 'blueprint'
@@ -160,7 +161,7 @@ export type DashboardSectionId =
 export interface DashboardSectionMeta {
   id: DashboardSectionId;
   label: Record<Lang, string>;
-  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
+  view: 'overview' | 'bench' | 'components' | 'circuits' | 'calculators' | 'courses' | 'learning' | 'videoacademy' | 'deltav' | 'links' | 'projects' | 'blueprint' | 'settings' | 'robotics' | 'embedded' | 'modbus' | 'converter' | 'hexanalyzer' | 'workspace' | 'lab3d';
   courseId?: string;
   partId?: string;
   templateId?: string;
@@ -189,8 +190,9 @@ export const DASHBOARD_SECTIONS: DashboardSectionMeta[] = [
   { id: 'circuits', label: { en: 'Circuits', te: 'సర్క్యూట్లు', hi: 'सर्किट' }, view: 'circuits', courseId: 'c01-electrical-fundamentals' },
   { id: 'calculators', label: { en: 'Calculators', te: 'కాలిక్యులేటర్లు', hi: 'कैलकुलेटर' }, view: 'calculators' },
   { id: 'projects', label: { en: 'Projects', te: 'ప్రాజెక్టులు', hi: 'प्रोजेक्ट्स' }, view: 'projects' },
-  { id: 'courses', label: { en: 'Courses (12)', te: 'కోర్సులు (12)', hi: 'कोर्स (12)' }, view: 'courses' },
+  { id: 'courses', label: { en: 'Courses (14)', te: 'కోర్సులు (14)', hi: 'कोर्स (14)' }, view: 'courses' },
   { id: 'learning', label: { en: 'Learning', te: 'అభ్యాసం', hi: 'लर्निंग' }, view: 'learning' },
+  { id: 'videoacademy', label: { en: 'Video Academy', te: 'వీడియో అకాడమీ', hi: 'वीडियो अकादमी' }, view: 'videoacademy' },
   { id: 'links', label: { en: 'Documentation', te: 'డాక్యుమెంటేషన్', hi: 'डॉक्यूमेंटेशन' }, view: 'links' },
   { id: 'settings', label: { en: 'Settings', te: 'సెట్టింగులు', hi: 'सेटिंग्स' }, view: 'settings' },
 ];
@@ -307,7 +309,7 @@ export function resolveSectionTopic(
       },
     };
   }
-  const allTopics = AZ_COURSES.flatMap((c) =>
+  const allTopics = ALL_ACADEMY_COURSES.flatMap((c) =>
     c.modules.flatMap((m) => m.topics.map((tp) => ({ c, m, tp }))),
   );
 
@@ -361,7 +363,7 @@ export function resolveSectionTopic(
 
   const meta = DASHBOARD_SECTIONS.find((s) => s.id === sectionId) ?? DASHBOARD_SECTIONS[0]!;
   if (meta.courseId) {
-    const course = AZ_COURSES.find((c) => c.id === meta.courseId);
+    const course = ALL_ACADEMY_COURSES.find((c) => c.id === meta.courseId);
     const firstTopic = course?.modules[0]?.topics[0];
     if (course && firstTopic) {
       return {
